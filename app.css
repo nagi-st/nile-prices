@@ -632,3 +632,23 @@ main#main{padding-bottom:84px}
   .qrcard{box-shadow:none;max-width:none;border-radius:0}
   .qrbox{border:none}
 }
+
+
+/* شريط آخر تحديث + زرار تحديث */
+.upd-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:0 0 10px; padding:8px 12px; border-radius:14px;
+  background:#fff; border:1px solid #dbe6ef; box-shadow:0 1px 2px rgba(11,43,69,.05);
+}
+.upd-txt{font-size:13px; color:#5d7a92}
+.upd-txt b{color:#0b2b45; font-weight:700}
+.upd-btn{
+  display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
+  border:0; border-radius:11px; padding:7px 12px; cursor:pointer;
+  background:linear-gradient(180deg,#1287cf,#0e6ba8); color:#fff;
+  font-family:inherit; font-size:13px; font-weight:700;
+  box-shadow:0 2px 6px rgba(14,107,168,.28);
+}
+.upd-btn svg{width:15px;height:15px;fill:currentColor}
+.upd-btn:active{transform:translateY(1px)}
+.upd-btn[disabled]{opacity:.6}

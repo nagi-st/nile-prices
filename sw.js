@@ -1,7 +1,7 @@
 /* Price List — service worker
    الأبليكيشن يشتغل أوفلاين بالكامل: الصفحة والخطوط والبيانات محفوظة محلياً. */
 
-const VERSION = 'pricelist-v1';
+const VERSION = 'pricelist-v2';
 const SHELL = [
   './',
   'index.html',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
 
   // ملف الأسعار: الشبكة الأول، ولو مقطوع نرجع للكاش بهدوء
-  if (url.pathname.endsWith('prices.json')) {
+  if (url.pathname.endsWith('prices.json') || url.pathname.endsWith('catalog.json') || url.pathname.endsWith('library.json')) {
     e.respondWith(
       fetch(req).then((r) => {
         const copy = r.clone();

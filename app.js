@@ -111,12 +111,53 @@ function score(t, q){
 }
 
 /* ---------- تحميل البيانات ---------- */
+/* ---------- آخر تحديث + تحديث فوري ---------- */
+const SYNC_KEY = 'pl.lastSync.v1';
+function lastSync(){ try { return Number(localStorage.getItem(SYNC_KEY)) || 0; } catch (e) { return 0; } }
+function setLastSync(ts){ try { localStorage.setItem(SYNC_KEY, String(ts)); } catch (e) {} }
+function fmtWhen(ts){
+  if (!ts) return '';
+  const d = new Date(ts);
+  let day = '', time = '';
+  try { day = d.toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric' }); } catch (e) { day = d.toISOString().slice(0,10); }
+  try { time = d.toLocaleTimeString('ar-EG', { hour:'numeric', minute:'2-digit' }); } catch (e) { time = d.toTimeString().slice(0,5); }
+  return day + ' — ' + time;
+}
+function updWhen(){
+  const ts = lastSync();
+  if (ts) return fmtWhen(ts);
+  return CATALOG.updated ? fmtDate(CATALOG.updated) : 'غير معروف';
+}
+function paintUpd(){ const e = $('#updWhen'); if (e) e.textContent = updWhen(); }
+async function forceUpdate(){
+  const btn = $('#updBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('catalog.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('http ' + res.status);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.tests) || !data.tests.length) throw new Error('bad data');
+    CATALOG = merge(data, readCache());
+    writeCache({ updated: CATALOG.updated, tests: CATALOG.tests });
+    setLastSync(Date.now());
+    await refreshPrices();
+    paintCats(); paint(); renderTiles(); paintUpd();
+    toast('الأسعار اتحدّثت — ' + updWhen());
+  } catch (e) {
+    const when = lastSync() ? fmtWhen(lastSync()) : (CATALOG.updated ? fmtDate(CATALOG.updated) : '');
+    toast('مفيش نت دلوقتي — إنت على آخر نسخة محفوظة' + (when ? ' (' + when + ')' : ''));
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 async function loadBase(){
   const cached = readCache();
   try {
     const res = await fetch('catalog.json', { cache: 'no-cache' });
     const data = await res.json();
     CATALOG = merge(data, cached);
+    if (data && data.tests && data.tests.length) setLastSync(Date.now());
   } catch (e) {
     if (cached) CATALOG = cached;
   }
@@ -962,8 +1003,9 @@ function init(){
   const qbk = $('#qrBack'); if (qbk) qbk.addEventListener('click', closeQr);
   const qcp = $('#qrCopy'); if (qcp) qcp.addEventListener('click', async () => { const ok = await copyLink(); toast(ok ? 'اتنسخ اللينك' : 'مش قادرين ننسخ اللينك'); });
   const qpr = $('#qrPrint'); if (qpr) qpr.addEventListener('click', () => window.print());
+  const ub = $('#updBtn'); if (ub) ub.addEventListener('click', forceUpdate);
   $('#rxBack').addEventListener('click', closeRx);
-  loadBase().then(() => loadLibrary()).then(() => { paintCats(); paint(); refreshPrices(); renderTiles(); checkLabNotice(); applyHash(); });
+  loadBase().then(() => loadLibrary()).then(() => { paintCats(); paint(); refreshPrices(); renderTiles(); checkLabNotice(); paintUpd(); applyHash(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', init);
