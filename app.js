@@ -1410,6 +1410,7 @@ function applyHash(){
   if (!h) return;
   if (h === 'about') openAbout();
   else if (h === 'qr'){ openAbout(); openQr(); }
+  else if (h === 'prices' || h === 'library' || h === 'labs') openList(h);
 }
 
 function openAbout(){
