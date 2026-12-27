@@ -1,0 +1,169 @@
+{
+ "updated": "2026-12-27",
+ "source_policy": "MedlinePlus (U.S. National Library of Medicine)",
+ "disclaimer": "Educational information only — not a diagnosis. Results are interpreted by the treating doctor with the patient's history and this laboratory's own reference ranges.",
+ "entries": {
+  "CBC2": {
+   "summary": "A complete blood count measures the cells that make up your blood: red cells, white cells, and platelets.",
+   "significance": "It is used to screen for, diagnose, and monitor a wide range of conditions, including anaemia, infection, and bleeding or clotting problems.",
+   "info": "Blood is drawn into an EDTA tube. Results are reported as a group of measurements rather than a single number, so each parameter has its own reference range.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/"
+   }
+  },
+  "HGB": {
+   "summary": "Haemoglobin is the iron-rich protein in red blood cells that carries oxygen from your lungs to the rest of your body.",
+   "significance": "Low haemoglobin points to anaemia; high levels may occur with dehydration or other conditions. It also helps judge the severity of blood loss.",
+   "info": "Measured on whole blood, usually as part of a complete blood count. Altitude, hydration and pregnancy affect the result.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/hemoglobin-test/"
+   }
+  },
+  "FBS": {
+   "summary": "A blood glucose test measures the amount of glucose (sugar) in your blood, your body's main source of energy.",
+   "significance": "High fasting glucose may be a sign of prediabetes or diabetes; low levels may point to hypoglycaemia.",
+   "info": "Usually taken after 8–12 hours of fasting. Recent meals, illness and some medicines can change the result.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/blood-glucose-test/"
+   }
+  },
+  "HbA1C": {
+   "summary": "The HbA1c test shows your average blood glucose over the past two to three months.",
+   "significance": "It is used to diagnose prediabetes and diabetes and to check how well diabetes is controlled over time.",
+   "info": "Measured on whole blood and does not need fasting. Conditions that affect red cell survival can make the result unreliable.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+   }
+  },
+  "CHOLESTERO": {
+   "summary": "A cholesterol test measures the cholesterol and triglycerides (fats) in your blood.",
+   "significance": "It is used to estimate cardiovascular risk and to monitor the effect of diet, exercise and cholesterol-lowering treatment.",
+   "info": "Usually a fasting sample for a full lipid profile. Results are reported as total cholesterol, LDL, HDL and triglycerides.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+   }
+  },
+  "CREAT": {
+   "summary": "A creatinine test measures creatinine, a normal waste product of muscle activity, in blood and/or urine.",
+   "significance": "Because the kidneys filter creatinine, abnormal levels are used to assess kidney function and to monitor kidney disease and its treatment.",
+   "info": "A blood sample is enough for a basic test; a 24-hour urine collection is used for clearance studies. Muscle mass, diet and hydration affect the result.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/creatinine-test/"
+   }
+  },
+  "BUN": {
+   "summary": "A BUN test measures the amount of urea nitrogen in your blood, a waste product formed when the body breaks down protein.",
+   "significance": "Raised BUN may indicate that the kidneys are not filtering well; it is read together with creatinine to assess kidney function.",
+   "info": "Serum sample. Protein intake, hydration and liver function can affect BUN independently of the kidneys.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/bun-blood-urea-nitrogen/"
+   }
+  },
+  "ALT": {
+   "summary": "ALT (alanine transaminase) is an enzyme found mainly in the liver; the test measures how much of it is in your blood.",
+   "significance": "It is used to detect and monitor liver damage or disease, because damaged liver cells release ALT into the bloodstream.",
+   "info": "Serum sample. ALT is more liver-specific than AST; levels can rise with fatty liver, viral hepatitis and some medicines.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/alt-blood-test/"
+   }
+  },
+  "AST": {
+   "summary": "AST (aspartate aminotransferase) is an enzyme found mainly in the liver but also in heart and muscle tissue.",
+   "significance": "It is used with other tests to detect liver damage; the AST/ALT ratio can help suggest the type of liver problem.",
+   "info": "Serum sample. Because AST is also present in muscle, strenuous exercise or muscle injury can raise it.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/ast-test/"
+   }
+  },
+  "TSH": {
+   "summary": "TSH (thyroid-stimulating hormone, or thyrotropin) is the hormone the pituitary uses to tell the thyroid how much hormone to make.",
+   "significance": "A TSH level that is too high or too low is the first sign of an underactive or overactive thyroid.",
+   "info": "Serum sample; no special preparation. TSH is usually the first thyroid test ordered, with free T4 added when it is abnormal.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+   }
+  },
+  "VITAMIND32": {
+   "summary": "A vitamin D test measures the level of vitamin D in your blood.",
+   "significance": "Vitamin D helps the body absorb calcium for healthy bones and supports muscle, nerve and immune function; deficiency can lead to bone disorders.",
+   "info": "Serum sample. Sun exposure, season, skin colour, diet and supplements all affect the result.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/vitamin-d-test/"
+   }
+  },
+  "FERRITIN2": {
+   "summary": "Ferritin is a protein that binds and stores iron in your body; the test measures how much ferritin is in your blood.",
+   "significance": "It is the main test for iron deficiency and iron overload, and is read alongside haemoglobin and iron studies.",
+   "info": "Serum sample. Ferritin rises with inflammation, so a normal value does not always exclude iron deficiency.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/"
+   }
+  },
+  "CRP": {
+   "summary": "C-reactive protein (CRP) is made by the liver in response to inflammation; the test measures its level in your blood.",
+   "significance": "It shows whether inflammation is present and is used to monitor infections, inflammatory conditions and response to treatment.",
+   "info": "Serum sample. CRP rises within hours of an infection or injury and falls when the cause resolves; it does not show where the inflammation is.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/c-reactive-protein-crp-test/"
+   }
+  },
+  "ESR": {
+   "summary": "The erythrocyte sedimentation rate measures how quickly red blood cells settle at the bottom of a tube.",
+   "significance": "It is a general marker of inflammation in the body and is used to monitor conditions such as infections, arthritis and some cancers.",
+   "info": "Whole blood sample. ESR changes slowly and is not specific; age, sex, pregnancy and anaemia affect the result.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/erythrocyte-sedimentation-rate-esr/"
+   }
+  },
+  "HCG": {
+   "summary": "A pregnancy test checks urine or blood for human chorionic gonadotropin (hCG), a hormone made by the placenta after a fertilised egg attaches to the uterus.",
+   "significance": "It confirms pregnancy and, when measured quantitatively, is used to follow early pregnancy and some tumours.",
+   "info": "Urine or serum sample. Blood hCG can be detected earlier than urine hCG; levels roughly double every two to three days in early pregnancy.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/pregnancy-test/"
+   }
+  },
+  "WBC": {
+   "summary": "A white blood count measures the number of white blood cells in your blood. These cells are part of your immune system and are made in the bone marrow.",
+   "significance": "A high count often points to infection or inflammation, and a low count can occur with some medicines, bone-marrow problems and certain infections. It is read together with the rest of the blood count.",
+   "info": "Whole blood (EDTA), usually part of a complete blood count. Stress, exercise and the time of day can change the count slightly.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/white-blood-count-wbc/"
+   }
+  },
+  "TG": {
+   "summary": "A triglycerides test measures the amount of triglycerides, a type of fat used by the body for energy, in your blood.",
+   "significance": "High triglycerides may raise the risk of heart disease and stroke, and are often linked to diet, weight, diabetes and alcohol use.",
+   "info": "Usually needs 9–12 hours of fasting for a full lipid profile. Recent meals and alcohol raise the level.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/triglycerides-test/"
+   }
+  },
+  "T4": {
+   "summary": "Thyroxine (T4) is a hormone made by the thyroid gland; the test measures how much T4 is in your blood.",
+   "significance": "Too much or too little T4 is a sign of an overactive or underactive thyroid, and it is read together with TSH.",
+   "info": "Serum sample; no special preparation. T4 can be measured as total T4 or free T4.",
+   "source": {
+    "name": "MedlinePlus (U.S. National Library of Medicine)",
+    "url": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/"
+   }
+  }
+ }
+}
