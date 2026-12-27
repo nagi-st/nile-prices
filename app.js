@@ -1004,6 +1004,10 @@ function init(){
   const qcp = $('#qrCopy'); if (qcp) qcp.addEventListener('click', async () => { const ok = await copyLink(); toast(ok ? 'اتنسخ اللينك' : 'مش قادرين ننسخ اللينك'); });
   const qpr = $('#qrPrint'); if (qpr) qpr.addEventListener('click', () => window.print());
   const ub = $('#updBtn'); if (ub) ub.addEventListener('click', forceUpdate);
+  if (window.AndroidApp) {
+    const ac = $('#appCard');
+    if (ac) ac.innerHTML = '<h4>تطبيق أندرويد</h4><p>إنت شغّال على التطبيق دلوقتي — الأسعار بتتحدّث لوحدها من الموقع.</p>';
+  }
   $('#rxBack').addEventListener('click', closeRx);
   loadBase().then(() => loadLibrary()).then(() => { paintCats(); paint(); refreshPrices(); renderTiles(); checkLabNotice(); paintUpd(); applyHash(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
