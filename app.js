@@ -963,7 +963,7 @@ function init(){
   const qcp = $('#qrCopy'); if (qcp) qcp.addEventListener('click', async () => { const ok = await copyLink(); toast(ok ? 'اتنسخ اللينك' : 'مش قادرين ننسخ اللينك'); });
   const qpr = $('#qrPrint'); if (qpr) qpr.addEventListener('click', () => window.print());
   $('#rxBack').addEventListener('click', closeRx);
-  loadBase().then(() => loadLibrary()).then(() => { paintCats(); paint(); refreshPrices(); renderTiles(); checkLabNotice(); });
+  loadBase().then(() => loadLibrary()).then(() => { paintCats(); paint(); refreshPrices(); renderTiles(); checkLabNotice(); applyHash(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', init);
@@ -1402,6 +1402,14 @@ async function shareLink(){
   }
   const ok = await copyLink();
   toast(ok ? 'اتنسخ اللينك — ابعته لأي حد' : 'مش قادرين ننسخ اللينك، اكتبه من صفحة حول البرنامج');
+}
+
+/* روابط مباشرة: #about تفتح «حول البرنامج»، و#qr تفتح كود الـ QR جوه المودال */
+function applyHash(){
+  const h = (location.hash || '').replace(/^#\/?/, '').toLowerCase();
+  if (!h) return;
+  if (h === 'about') openAbout();
+  else if (h === 'qr'){ openAbout(); openQr(); }
 }
 
 function openAbout(){
