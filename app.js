@@ -15,6 +15,7 @@ const CONNECTED = !!(BACKEND.dbUrl && BACKEND.apiKey);
 const CACHE_KEY  = 'pricelist.catalog.v1';
 
 let CATALOG = { lab:{name:'',phone:''}, currency:'ج.م', updated:'', tests:[] };
+let BASE = null;   // الكتالوج المدمج زي ما هو — مرجعنا لو قاعدة البيانات فاضية
 let view = [];
 let activeCat = 'الكل';
 
@@ -158,6 +159,7 @@ async function loadBase(){
   try {
     const res = await fetch('catalog.json', { cache: 'no-cache' });
     const data = await res.json();
+    if (data && Array.isArray(data.tests) && data.tests.length) BASE = JSON.parse(JSON.stringify(data));
     CATALOG = merge(data, cached);
     if (data && data.tests && data.tests.length) setLastSync(Date.now());
   } catch (e) {
@@ -208,6 +210,14 @@ async function refreshPrices(){
     const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) return;
     const remote = await res.json();
+    /* قاعدة البيانات فاضية = مفيش أسعار متعدّلة من الإدارة، فأي تعديل محفوظ على
+       الجهاز ده بقى قديم ومينفعش يفضل معروض. نرجع للكتالوج المدمج. */
+    if (BASE && (!remote || (typeof remote === 'object' && !Object.keys(remote).length))){
+      CATALOG = merge(BASE, null);
+      writeCache({ updated: CATALOG.updated, tests: CATALOG.tests });
+      paint(); paintUpd();
+      return;
+    }
     if (applyPrices(remote)){
       writeCache({ updated: CATALOG.updated, tests: CATALOG.tests });
       paint();
