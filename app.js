@@ -121,8 +121,9 @@ function setLastSync(ts){ try { localStorage.setItem(SYNC_KEY, String(ts)); } ca
 function fmtWhen(ts){
   if (!ts) return '';
   const d = new Date(ts);
-  let day = '', time = '';
-  try { day = d.toLocaleDateString('ar-EG', { day:'numeric', month:'long', year:'numeric' }); } catch (e) { day = d.toISOString().slice(0,10); }
+  // نفس شكل التاريخ اللي في باقي الشاشة (fmtDate) + الساعة، عشان مايبقوش شكلين على نفس الصفحة
+  const day = fmtDate(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+  let time = '';
   try { time = d.toLocaleTimeString('ar-EG', { hour:'numeric', minute:'2-digit' }); } catch (e) { time = d.toTimeString().slice(0,5); }
   return day + ' — ' + time;
 }
