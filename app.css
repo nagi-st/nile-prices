@@ -1295,3 +1295,4 @@ main#main{padding:0 0 8px}
   .pl-cat tr{break-inside:avoid}
 }
 @media print{ body,html{background:#fff!important} }
+.afields .wide input{width:100%;text-align:right}

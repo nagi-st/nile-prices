@@ -348,7 +348,7 @@ function card(t){
   else price.appendChild(el('b', '', 'غير محدد'));
   const pcol = el('div', 't-pcol');
   pcol.appendChild(price);
-  if (t.discount) pcol.appendChild(el('span', 't-disc', 'خصم ' + t.discount + '٪'));
+  if (t.discount) pcol.appendChild(el('span', 't-disc', 'خصم مسموح ' + t.discount + '٪'));
   top.appendChild(pcol);
   b.appendChild(top);
   const meta = el('div', 't-meta');
@@ -587,7 +587,7 @@ function adminRow(t){
     return l;
   };
   f.appendChild(mk('price', 'السعر', t.price || ''));
-  f.appendChild(mk('discount', 'الخصم ٪', t.discount == null ? '' : t.discount));
+  f.appendChild(mk('discount', 'الخصم المسموح ٪', t.discount == null ? '' : t.discount));
   f.appendChild(mk('unit', 'الوحدة', t.unit));
   f.appendChild(mk('sample', 'نوع العينة', t.sample, true));
   f.appendChild(mk('range', 'المدى الطبيعي', t.range, true));
