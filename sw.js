@@ -1,7 +1,7 @@
 /* Price List — service worker
    الأبليكيشن يشتغل أوفلاين بالكامل: الصفحة والخطوط والبيانات محفوظة محلياً. */
 
-const VERSION = 'pricelist-v15';
+const VERSION = 'pricelist-v16';
 const SHELL = [
   './',
   'index.html',

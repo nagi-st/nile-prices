@@ -225,6 +225,59 @@ async function refreshPrices(){
   } catch (e) { /* أوفلاين: مفيش رسالة */ }
 }
 
+/* ---------- إشعار «الأسعار اتحدثت» + تصدير القائمة PDF ---------- */
+let noticeFor = null;
+function checkPriceNotice(){
+  const box = $('#priceNotice');
+  if (!box) return;
+  const upd = CATALOG.updated;
+  let seen = null;
+  try { seen = localStorage.getItem('pricesSeen'); } catch (e) {}
+  if (!upd){ box.hidden = true; return; }
+  if (!seen){ try { localStorage.setItem('pricesSeen', upd); } catch (e) {} box.hidden = true; return; }  // أول فتح: مفيش إشعار
+  if (seen === upd){ box.hidden = true; return; }
+  if (noticeFor === upd) return;                       // ظاهر بالفعل — سيبيه لحد ما يتأكّد
+  box.innerHTML = '';
+  const t = document.createElement('div');
+  t.className = 'pn-txt';
+  t.textContent = 'الأسعار اتحدثت — آخر تحديث ' + fmtDate(upd) + '. راجعها قبل ما تحسب أي طلب.';
+  const ok = document.createElement('button');
+  ok.type = 'button'; ok.className = 'pn-ok'; ok.textContent = 'تمام';
+  ok.addEventListener('click', () => {
+    try { localStorage.setItem('pricesSeen', upd); } catch (e) {}
+    box.hidden = true;
+  });
+  box.appendChild(t); box.appendChild(ok);
+  box.hidden = false;
+  noticeFor = upd;
+}
+
+function escHtml(x){
+  return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+}
+
+function buildPrintList(){
+  const box = $('#printList');
+  if (!box) return;
+  const freq = new Map();
+  CATALOG.tests.forEach(t => { if (t.cat) freq.set(t.cat, (freq.get(t.cat) || 0) + 1); });
+  const cats = [...freq.keys()].sort((a, b) => freq.get(b) - freq.get(a));
+  const h = [];
+  h.push('<div class="pl-head">');
+  h.push('<h1>قائمة أسعار التحاليل</h1>');
+  h.push('<p class="pl-assoc">رابطة معامل أبو حمص</p>');
+  h.push('<p class="pl-meta">آخر تحديث للأسعار: ' + escHtml(fmtDate(CATALOG.updated)) + ' · ' + CATALOG.tests.length + ' تحليل · الأسعار بالجنيه المصري</p>');
+  h.push('</div>');
+  cats.forEach(c => {
+    h.push('<div class="pl-cat"><h2>' + escHtml(c) + '</h2><table>');
+    CATALOG.tests.filter(t => t.cat === c).forEach(t => {
+      h.push('<tr><td class="pl-n">' + escHtml(t.ar || t.en) + '</td><td class="pl-c">' + escHtml(t.code || '') + '</td><td class="pl-p">' + escHtml(t.price || '') + '</td></tr>');
+    });
+    h.push('</table></div>');
+  });
+  box.innerHTML = h.join('');
+}
+
 /* ---------- الرسم ---------- */
 function paint(){
   if (mode === 'labs'){ paintDir(); return; }
@@ -255,6 +308,7 @@ function paint(){
   box.appendChild(frag);
   $('#empty').hidden = list.length > 0;
   $('#clearBtn').hidden = !$('#q').value;
+  checkPriceNotice();
 }
 
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -1155,6 +1209,13 @@ function init(){
   const qcp = $('#qrCopy'); if (qcp) qcp.addEventListener('click', async () => { const ok = await copyLink(); toast(ok ? 'اتنسخ اللينك' : 'مش قادرين ننسخ اللينك'); });
   const qpr = $('#qrPrint'); if (qpr) qpr.addEventListener('click', () => window.print());
   const ub = $('#updBtn'); if (ub) ub.addEventListener('click', forceUpdate);
+  const pb = $('#pdfBtn');
+  if (pb) pb.addEventListener('click', () => {
+    buildPrintList();
+    document.body.classList.add('printing');
+    setTimeout(() => window.print(), 120);
+  });
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
   if (window.AndroidApp) {
     const ac = $('#appCard');
     if (ac) ac.innerHTML = '<h4>تطبيق أندرويد</h4><p>إنت شغّال على التطبيق دلوقتي — الأسعار بتتحدّث لوحدها من الموقع.</p>';
@@ -2163,7 +2224,7 @@ function renderQuote(){
   box.appendChild(el('p', 'note', 'الأسعار من آخر تحديث لقايمة الرابطة — راجعها مع المعمل قبل الاعتماد.'));
 
   const row = el('div', 'rxbtns');
-  const cp = el('button', 'primary', 'انسخ عرض السعر');
+  const cp = el('button', 'ghost', 'انسخ عرض السعر');
   cp.addEventListener('click', () => {
     const txt = items.map(it => `- ${it.t.ar || it.t.en} — ${it.t.price ? it.t.price + ' ' + CATALOG.currency : 'السعر غير محدد'}`).join('\n')
       + (left.length ? `\n\nمش مسعّر: ${left.join('، ')}` : '')
@@ -2171,11 +2232,25 @@ function renderQuote(){
     if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
     cp.textContent = 'اتنسخ ✓';
   });
+  const wa = el('button', 'primary', 'ابعت على واتساب');
+  wa.addEventListener('click', () => {
+    const lines = ['عرض سعر روشتة — رابطة معامل أبو حمص'];
+    items.forEach(it => lines.push('• ' + (it.t.ar || it.t.en) + ' — ' + (it.t.price ? it.t.price + ' ' + CATALOG.currency : 'السعر غير محدد')));
+    if (left.length) lines.push('مش مسعّر: ' + left.join('، '));
+    lines.push('');
+    lines.push('الإجمالي: ' + total + ' ' + CATALOG.currency);
+    const txt = lines.join('\n');
+    if (navigator.share){
+      navigator.share({ title: 'عرض سعر روشتة', text: txt }).catch(() => {});
+    } else {
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    }
+  });
   const pr = el('button', 'ghost', 'طباعة');
   pr.addEventListener('click', () => window.print());
   const done = el('button', 'ghost', 'خلصت');
   done.addEventListener('click', () => { closeRx(); });
-  row.appendChild(cp); row.appendChild(pr); row.appendChild(done);
+  row.appendChild(wa); row.appendChild(cp); row.appendChild(pr); row.appendChild(done);
   box.appendChild(row);
   b.appendChild(box);
 }

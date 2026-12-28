@@ -712,3 +712,32 @@ main#main{padding-bottom:84px}
   #rx{position:absolute;inset:0;background:#fff;padding:0}
   .rxbtns,.back,.rxbar,.rxadd,.rxask,.rxintro,.rxsum{display:none!important}
 }
+
+/* إشعار تحديث الأسعار */
+.price-notice{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff4e0;border:1px solid #f0d9b0;
+  border-radius:12px;padding:10px 12px;margin:0 12px 10px}
+.price-notice .pn-txt{font-size:12.5px;color:#8a5a08;line-height:1.6}
+.price-notice .pn-ok{border:0;background:#a2700c;color:#fff;border-radius:9px;padding:7px 14px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;flex:0 0 auto}
+
+/* ورقة الطباعة: قائمة الأسعار PDF */
+#printList{display:none}
+.pl-head{text-align:center;margin-bottom:14px;border-bottom:2px solid #0b2b45;padding-bottom:10px}
+.pl-head h1{font-size:22px;margin:0 0 4px;color:#0b2b45}
+.pl-assoc{font-size:15px;font-weight:700;margin:0 0 4px;color:#0f5f8a}
+.pl-meta{font-size:11px;color:#5d7a92;margin:0}
+.pl-cat{margin-bottom:12px;break-inside:avoid}
+.pl-cat h2{font-size:14px;margin:12px 0 5px;color:#0b2b45;border-right:4px solid #0f8a86;padding-right:8px}
+.pl-cat table{width:100%;border-collapse:collapse;font-size:11px}
+.pl-cat td{padding:3px 4px;border-bottom:1px solid #e6edf3}
+.pl-cat .pl-c{color:#5d7a92;width:22%;direction:ltr;font-size:10px}
+.pl-cat .pl-p{width:14%;text-align:left;font-weight:700;color:#0b2b45;direction:ltr}
+@media print{
+  body.printing > *{display:none!important}
+  body.printing #printList{display:block!important;background:#fff;color:#000}
+  body:not(.printing) *{visibility:hidden}
+  body:not(.printing) #rx, body:not(.printing) #rx *{visibility:visible}
+  body:not(.printing) #rx{position:absolute;inset:0;background:#fff;padding:0}
+  body:not(.printing) .rxbtns,body:not(.printing) .back,body:not(.printing) .rxbar,body:not(.printing) .rxadd,
+  body:not(.printing) .rxask,body:not(.printing) .rxintro,body:not(.printing) .rxsum{display:none!important}
+  @page{margin:12mm}
+}
