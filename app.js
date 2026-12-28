@@ -25,35 +25,40 @@ const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.classN
 
 /* ---------- أيقونات (SVG مرسومة هنا — مفيش صور من مصدر خارجي) ---------- */
 const ICONS = {
-  chem:    '<path d="M9 2h6v2h-1v5.2l5.3 8.6A2.6 2.6 0 0117 21H7a2.6 2.6 0 01-2.2-3.9L10 8.2V4H9V2zm3 8.6L8.2 17h7.6L12 10.6z"/>',
-  hormone: '<path d="M12 2a3 3 0 013 3c0 1-.5 1.9-1.2 2.5l3.7 3.7A3 3 0 1121 15a3 3 0 01-3-3c0-.4.1-.8.2-1.1L15 7.6V9h-2V6.7a3 3 0 01-1-2.2 3 3 0 013-3zM6 9a3 3 0 012.8 4H11v2H8.8A3 3 0 116 9zm0 2a1 1 0 100 2 1 1 0 000-2zm12 2a1 1 0 100 2 1 1 0 000-2zM6 2a3 3 0 012.8 4H11v2H8.8A3 3 0 116 2zm0 2a1 1 0 100 2 1 1 0 000-2z"/>',
-  blood:   '<path d="M12 2s6 6.6 6 11a6 6 0 11-12 0c0-4.4 6-11 6-11zm0 5.2C10.2 9.7 8 12.6 8 13a4 4 0 108 0c0-.4-2.2-3.3-4-5.8z"/>',
-  sero:    '<path d="M12 2l7 3v6c0 4.4-3 8.4-7 9.6C8 19.4 5 15.4 5 11V5l7-3zm0 3.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2zm0 2a1.6 1.6 0 110 3.2 1.6 1.6 0 010-3.2z"/>',
-  urine:   '<path d="M7 2h10v2h-1v2.2c2.4 1 4 3.3 4 6V20a2 2 0 01-2 2H6a2 2 0 01-2-2v-7.8c0-2.7 1.6-5 4-6V4H7V2zm3 2v3.1l-.8.3A4.4 4.4 0 006 11.2V14h12v-2.8a4.4 4.4 0 00-3.2-4.8l-.8-.3V4h-4zM6 16v4h12v-4H6z"/>',
-  lipid:   '<path d="M12 2c3.9 0 7 3.1 7 7 0 2.2-1 4.2-2.6 5.5L12 22l-4.4-7.5A7 7 0 0112 2zm0 2a5 5 0 00-3 9v.1l3 5 3-5A5 5 0 0012 4z"/>',
-  thyroid: '<path d="M12 3c1.6 0 3 1.3 3 3v3.2l3.4-1.9 1 1.8L16 11v2l3.4 1.9-1 1.8L15 14.8V18a3 3 0 01-6 0v-3.2l-3.4 1.9-1-1.8L8 13v-2L4.6 9.1l1-1.8L9 9.2V6a3 3 0 013-3zm0 2a1 1 0 00-1 1v6h2V6a1 1 0 00-1-1z"/>',
-  immune:  '<path d="M12 2l8 4v6c0 4.8-3.4 9.2-8 10-4.6-.8-8-5.2-8-10V6l8-4zm0 2.2L6 7.1V12c0 3.7 2.5 7.2 6 7.9 3.5-.7 6-4.2 6-7.9V7.1l-6-2.9zM11 8h2v4.6l2.8 2.8-1.4 1.4L11 14.4V8z"/>',
-  heart:   '<path d="M12 21s-8-5.2-8-10.2A4.8 4.8 0 0112 7a4.8 4.8 0 018 3.8C20 15.8 12 21 12 21zm0-11.6A2.8 2.8 0 006 10.8c0 2.6 3.6 6 6 7.6 2.4-1.6 6-5 6-7.6A2.8 2.8 0 0014 8.4z"/>',
-  preg:    '<path d="M12 2a5 5 0 015 5c0 2.2-1.4 4-3.4 4.7A5 5 0 0117 16v6h-2v-6a3 3 0 00-6 0v6H7v-6a5 5 0 013.4-4.3A5 5 0 0112 2zm0 2a3 3 0 100 6 3 3 0 000-6z"/>',
-  tumor:   '<path d="M11 2h2v4h-2V2zM7.5 4.6l1.4-1.4 2.8 2.8-1.4 1.4-2.8-2.8zM16.5 4.6l-2.8 2.8-1.4-1.4 2.8-2.8 1.4 1.4zM12 8a5 5 0 015 5v2h2v2h-2v2a5 5 0 01-10 0v-2H5v-2h2v-2a5 5 0 015-5zm0 2a3 3 0 00-3 3v2h6v-2a3 3 0 00-3-3z"/>',
-  coag:    '<path d="M6 2h12v2h-1v3.2A6 6 0 0120 13v9H4v-9a6 6 0 013-5.8V4H6V2zm3 2v3.9l-.9.5A4 4 0 006 12v2h12v-2a4 4 0 00-2.1-3.6l-.9-.5V4H9zm-1 8h8v6H8v-6z"/>',
-  semen:   '<path d="M12 2a4 4 0 014 4c0 2.2-1.8 4-4 4S8 8.2 8 6a4 4 0 014-4zm0 2a2 2 0 100 4 2 2 0 000-4zm-6 6h12a4 4 0 014 4v6H2v-6a4 4 0 014-4zm0 2a2 2 0 00-2 2v4h16v-4a2 2 0 00-2-2H6z"/>',
-  grid:    '<path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/>',
-  tag:     '<path d="M3 3h8l10 10-8 8L3 11V3zm3 3v4.2l7 7L17.2 13 10 5.8H6z"/>',
-  book:    '<path d="M4 3h7a3 3 0 013 3v15a4 4 0 00-3-1.5H4V3zm16 0h-4v2h2v13.5A4 4 0 0015 20h5V3z"/>',
-  building:'<path d="M4 2h10a2 2 0 012 2v5h4a2 2 0 012 2v11H2V4a2 2 0 012-2zm2 3v3h3V5H6zm5 0v3h3V5h-3zM6 11v3h3v-3H6zm5 0v3h3v-3h-3zm5 2v3h3v-3h-3zM6 17v3h3v-3H6zm5 0v3h3v-3h-3z"/>',
-  lab:     '<path d="M9 2h6v2h-1v5.2l5.3 8.6A2.6 2.6 0 0117 21H7a2.6 2.6 0 01-2.2-3.9L10 8.2V4H9V2zm3 8.6L8.2 17h7.6L12 10.6z"/>',
-  cam:     '<path d="M9 3h6l1.2 2H20a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2h3.8L9 3zm3 5a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6z"/>',
-  chat:    '<path d="M4 3h16a1 1 0 011 1v13a1 1 0 01-1 1H8l-4 3V4a1 1 0 011-1zm3 4v2h10V7H7zm0 4v2h7v-2H7z"/>',
-  shield: '<path d="M12 2l8 3.2V11c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5.2L12 2zm0 4.6a1.6 1.6 0 00-.9 2.9v2.2a1.6 1.6 0 102 0V9.5A1.6 1.6 0 0012 6.6z"/>',
-  info: '<path d="M12 2a10 10 0 110 20 10 10 0 010-20zm1 8h-2v7h2v-7zm0-4h-2v2h2V6z"/>',
-  user:    '<path d="M12 3a4.5 4.5 0 014.5 4.5c0 1.6-.8 3-2 3.8A6.5 6.5 0 0120 17v4H4v-4a6.5 6.5 0 015.5-5.7 4.5 4.5 0 01-2-3.8A4.5 4.5 0 0112 3zm0 2a2.5 2.5 0 100 5 2.5 2.5 0 000-5zm0 7.5c-2.5 0-4.5 2-4.5 4.5v2h9v-2c0-2.5-2-4.5-4.5-4.5z"/>'
+  chem:    '<path d="M9.4 3.2h5.2"/><path d="M10.9 3.2v6.1L6.3 17a2.2 2.2 0 0 0 1.9 3.4h7.6a2.2 2.2 0 0 0 1.9-3.4L13.1 9.3V3.2"/><path d="M8.2 14.6h7.6"/>',
+  hormone: '<circle cx="7.2" cy="8.2" r="2.3"/><circle cx="16.8" cy="8.2" r="2.3"/><circle cx="12" cy="16.6" r="2.3"/><path d="M9.3 9.4l1.9 5.1M14.7 9.4l-1.9 5.1M9.6 8.2h4.8"/>',
+  blood:   '<path d="M12 3.4c3.1 3.5 5.4 6.4 5.4 9.1a5.4 5.4 0 1 1-10.8 0c0-2.7 2.3-5.6 5.4-9.1Z"/><circle cx="12" cy="13.7" r="1.9"/>',
+  sero:    '<path d="M9.2 3.2h5.6"/><path d="M10.4 3.2v12.3a2.4 2.4 0 0 0 4.8 0V3.2"/><path d="M10.4 12.1h4.8"/>',
+  urine:   '<path d="M7.8 4.2h8.4l-1.3 14.4a2.1 2.1 0 0 1-2.1 1.9h-1.6a2.1 2.1 0 0 1-2.1-1.9L7.8 4.2Z"/><path d="M8.3 12.4h7.4"/>',
+  lipid:   '<path d="M12 3.2c3.1 3.6 5.4 6.5 5.4 9.2a5.4 5.4 0 1 1-10.8 0c0-2.7 2.3-5.6 5.4-9.2Z"/><path d="M8.8 13c1.1.8 2.1.8 3.2 0s2.1-.8 3.2 0"/>',
+  thyroid: '<path d="M9.6 9.4C8 8.8 6.3 9.6 5.7 11.2c-.7 1.8.3 3.8 2 4.4 1.6.6 3.3-.2 3.9-1.8"/><path d="M14.4 9.4c1.6-.6 3.3.2 3.9 1.8.7 1.8-.3 3.8-2 4.4-1.6.6-3.3-.2-3.9-1.8"/><path d="M12 6.2v11.4"/>',
+  immune:  '<path d="M12 11.4v9"/><path d="M12 11.4 6.6 4.6M12 11.4l5.4-6.8"/><circle cx="6.2" cy="4.2" r="1.5"/><circle cx="17.8" cy="4.2" r="1.5"/><circle cx="12" cy="20.6" r="1.5"/>',
+  heart:   '<path d="M12 20.2s-7-4.5-7-8.9A4.1 4.1 0 0 1 12 8.6a4.1 4.1 0 0 1 7 2.7c0 4.4-7 8.9-7 8.9Z"/>',
+  preg:    '<path d="M12 20s-6.2-3.9-6.2-8A3.7 3.7 0 0 1 12 9.5a3.7 3.7 0 0 1 6.2 2.5c0 4.1-6.2 8-6.2 8Z"/><circle cx="12" cy="5.8" r="2.2"/>',
+  tumor:   '<circle cx="12" cy="12" r="6.2"/><circle cx="10.1" cy="10.4" r="1.6"/><circle cx="14" cy="13.7" r="1.9"/>',
+  coag:    '<path d="M12 3.4c3.1 3.5 5.4 6.4 5.4 9.1a5.4 5.4 0 1 1-10.8 0c0-2.7 2.3-5.6 5.4-9.1Z"/><path d="M9.5 13.1h5M12 10.6v5"/>',
+  semen:   '<circle cx="8.6" cy="9.2" r="2.5"/><path d="M10.7 11c2 1.5 3.6 3.3 4.4 5.3"/><path d="M15.1 16.3l2.6 2.2M15.1 16.3l-2.2 2.6"/>',
+  grid:    '<rect x="4.4" y="4.4" width="6.2" height="6.2" rx="1.7"/><rect x="13.4" y="4.4" width="6.2" height="6.2" rx="1.7"/><rect x="4.4" y="13.4" width="6.2" height="6.2" rx="1.7"/><rect x="13.4" y="13.4" width="6.2" height="6.2" rx="1.7"/>',
+  tag:     '<path d="M4.4 4.4h7.1l8.1 8.1-7.1 7.1-8.1-8.1z"/><circle cx="8.3" cy="8.3" r="1.3"/>',
+  book:    '<path d="M12 6.4C10.4 5.1 8.4 4.4 5.4 4.4H4.2v13.2h1.2c3 0 5 .7 6.6 2 1.6-1.3 3.6-2 6.6-2h1.2V4.4h-1.2c-3 0-5 .7-6.6 2z"/><path d="M12 6.4v13.2"/>',
+  building:'<rect x="4.6" y="3.6" width="9.2" height="17" rx="1.9"/><path d="M13.8 9.8h4.2a1.7 1.7 0 0 1 1.7 1.7v9.1"/><path d="M7.6 7.6h2.2M7.6 11.2h2.2M7.6 14.8h2.2"/><path d="M3.2 20.6h17.6"/>',
+  lab:     '<path d="M9.4 3.2h5.2"/><path d="M10.9 3.2v6.1L6.3 17a2.2 2.2 0 0 0 1.9 3.4h7.6a2.2 2.2 0 0 0 1.9-3.4L13.1 9.3V3.2"/><path d="M8.2 14.6h7.6"/>',
+  cam:     '<path d="M4.4 8.6A2.6 2.6 0 0 1 7 6h1.3l1.1-1.7h5.2L15.7 6H17a2.6 2.6 0 0 1 2.6 2.6v8A2.6 2.6 0 0 1 17 19.2H7a2.6 2.6 0 0 1-2.6-2.6z"/><circle cx="12" cy="12.4" r="3.2"/>',
+  chat:    '<path d="M4.6 4.6h14.8v10.6H9.2l-4.6 3.7z"/><path d="M8 8.4h8M8 11.4h5"/>',
+  shield:  '<path d="M12 3.2l7.4 2.9v5.3c0 4.6-3.1 8.6-7.4 9.5-4.3-.9-7.4-4.9-7.4-9.5V6.1z"/><path d="M9.2 12.2l2 2 3.6-3.8"/>',
+  info:    '<circle cx="12" cy="12" r="8.2"/><path d="M12 11.2v5.4"/><circle cx="12" cy="7.9" r=".95"/>',
+  user:    '<circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 20.4a6.4 6.4 0 0 1 12.8 0"/>'
 };
 function icon(name, cls){
   const d = ICONS[name] || ICONS.grid;
   const sp = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   sp.setAttribute('viewBox', '0 0 24 24');
   sp.setAttribute('aria-hidden', 'true');
+  sp.setAttribute('fill', 'none');
+  sp.setAttribute('stroke', 'currentColor');
+  sp.setAttribute('stroke-width', '1.7');
+  sp.setAttribute('stroke-linecap', 'round');
+  sp.setAttribute('stroke-linejoin', 'round');
   if (cls) sp.setAttribute('class', cls);
   sp.innerHTML = d;
   return sp;
@@ -332,8 +337,6 @@ function card(t){
   const top = el('div', 't-top');
   const cm = catMeta(t);
   const ico = el('div', 't-ico');
-  ico.style.background = cm.bg;
-  ico.style.color = cm.color;
   ico.appendChild(icon(cm.icon));
   top.appendChild(ico);
   const names = el('div', 't-names');
@@ -371,8 +374,6 @@ function openSheet(t){
   const cm = catMeta(t);
   const head = el('div', 'sheet-head');
   const sico = el('div', 't-ico big');
-  sico.style.background = cm.bg;
-  sico.style.color = cm.color;
   sico.appendChild(icon(cm.icon));
   head.appendChild(sico);
   const htxt = el('div', 'sheet-htxt');
@@ -399,7 +400,7 @@ function openSheet(t){
   body.appendChild(rows);
 
   const libBtn = el('button', 'lib-link');
-  libBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 4h7v2H6v12h12v-5h2v7H4V4zm9.5 0H21v7h-2V7.4l-7.3 7.3-1.4-1.4L17.6 6h-4.1V4z"/></svg>';
+  libBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5.4H4.6V6H10"/></svg>';
   libBtn.appendChild(document.createTextNode(libEntry(t.code) ? 'اقرأ عن التحليل في المكتبة' : 'المكتبة: المحتوى قريباً'));
   libBtn.addEventListener('click', () => { closeSheet(); openLibrary(t); });
   body.appendChild(libBtn);
@@ -413,7 +414,7 @@ function openSheet(t){
   if (phone){
     const cta = el('a', 'cta');
     cta.href = 'tel:' + phone;
-    cta.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.2 2.4 3.2 4.4 5.6 5.6l1.9-1.9c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V19c0 .6-.4 1-1 1C10.6 20 4 13.4 4 5.4c0-.6.4-1 1-1h3.1c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-1.9 1.9z"/></svg>';
+    cta.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8.4 3.6H6a2.4 2.4 0 0 0-2.4 2.4c0 8 6.4 14.4 14.4 14.4a2.4 2.4 0 0 0 2.4-2.4v-2.4l-4-1.6-2 2a13.4 13.4 0 0 1-6.4-6.4l2-2z"/></svg>';
     cta.appendChild(document.createTextNode('اتصل بالمعمل'));
     body.appendChild(cta);
   }
@@ -449,9 +450,8 @@ function paintCats(){
   cats.forEach(c => {
     const b = el('button', 'chip' + (c === activeCat ? ' on' : ''));
     b.type = 'button';
-    const meta = c === 'الكل' ? { icon:'grid', color:'#5d7a92' } : (CAT_META[c] || { icon:'grid', color:'#5d7a92' });
+    const meta = c === 'الكل' ? { icon:'grid' } : (CAT_META[c] || { icon:'grid' });
     const ic = icon(meta.icon, 'chip-ic');
-    ic.style.color = c === activeCat ? '#fff' : meta.color;
     b.appendChild(ic);
     b.appendChild(el('span', '', c));
     b.addEventListener('click', () => { activeCat = c; paintCats(); paint(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
@@ -749,8 +749,6 @@ function libCard(t){
   const top = el('div', 't-top');
   const cm = catMeta(t);
   const ico = el('div', 't-ico');
-  ico.style.background = cm.bg;
-  ico.style.color = cm.color;
   ico.appendChild(icon(cm.icon));
   top.appendChild(ico);
   const names = el('div', 't-names');
@@ -1254,7 +1252,7 @@ function renderTiles(){
   const tiles = [
     { id:'prices',    title:'قائمة الأسعار', sub:`${CATALOG.tests.length} تحليل بأسعارهم`, icon:'tag',      c:'#0e6ba8', bg:'#e8f2fa' },
     { id:'labs',      title:'دليل المعامل',  sub: CONNECTED ? 'معامل أبو حمص المسجلة' : 'هيتفعّل قريب',                  icon:'building', c:'#0f8a86', bg:'#e4f5f3' },
-    { id:'library',   title:'Tests Library', sub:'شرح التحاليل ومصادرها',                  icon:'book',     c:'#8a6bb0', bg:'#f1ecf8' },
+    { id:'library',   title:'مكتبة التحاليل', sub:'شرح التحاليل ومصادرها',                  icon:'book',     c:'#8a6bb0', bg:'#f1ecf8' },
     { id:'rx',        title:'قراءة روشتة',   sub:'اختار التحاليل واحسب الطلب',            icon:'cam',      c:'#b04a52', bg:'#fbeced' },
     { id:'complaint', title:'الشكاوى',       sub: CONNECTED ? 'بلّغ عن سعر مخالف' : 'هتشتغل قريب',                      icon:'chat',     c:'#9a7433', bg:'#f7efdf' },
     { id:'account',   title: mine ? (mine.name || 'معملي') : (g ? 'حسابي' : 'تسجيل الدخول'),
@@ -1266,18 +1264,27 @@ function renderTiles(){
       icon:'shield', c:'#123f5f', bg:'#e6eef5', badge: nb },
     { id:'about',     title:'حول البرنامج',  sub:'عن الرابطة وبيانات التواصل',             icon:'info',     c:'#5d7a92', bg:'#eef3f7' }
   ];
+  const homeBox = $('#home');
+  if (homeBox) homeBox.querySelectorAll('.home-slim,.home-foot').forEach(n => n.remove());
+  let gi = 0;
   tiles.forEach(t => {
-    const b = el('button', 'tile');
+    if (t.id === 'about') return;
+    const b = el('button', 'tile' + (gi++ === 0 ? ' feat' : ''));
     b.type = 'button';
     const ic = el('span', 'tile-ic');
-    ic.style.background = t.bg;
-    ic.style.color = t.c;
     if (t.google){ ic.innerHTML = G_LOGO; ic.classList.add('g'); }
     else ic.appendChild(icon(t.icon));
     if (t.badge) ic.appendChild(el('span', 'tile-badge', t.badge > 9 ? '9+' : String(t.badge)));
     b.appendChild(ic);
-    b.appendChild(el('span', 'tile-t', t.title));
-    b.appendChild(el('span', 'tile-s', t.sub));
+    const body = el('span', 'tile-body');
+    body.appendChild(el('span', 'tile-t', t.title));
+    body.appendChild(el('span', 'tile-s', t.sub));
+    b.appendChild(body);
+    if (gi === 1){
+      const go = el('span', 'tile-go');
+      go.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+      b.appendChild(go);
+    }
     b.addEventListener('click', () => {
       if (t.id === 'prices') openList('prices');
       else if (t.id === 'labs') openList('labs');
@@ -1293,6 +1300,19 @@ function renderTiles(){
     });
     box.appendChild(b);
   });
+  if (homeBox){
+    const slim = el('button', 'home-slim');
+    slim.type = 'button';
+    slim.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 11.2v5.4"/><circle cx="12" cy="7.9" r=".95"/></svg></span>'
+      + '<span>حول البرنامج — عن الرابطة وبيانات التواصل</span>'
+      + '<span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>';
+    slim.addEventListener('click', openAbout);
+    homeBox.appendChild(slim);
+    const foot = el('div', 'home-foot');
+    foot.innerHTML = '<div class="syncrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2"/><path d="M19.7 4.4v4.7h-4.7"/></svg><span>آخر تغيير في الأسعار: ' + fmtDate(CATALOG.updated) + '</span></div>'
+      + '<div class="ver">رابطة معامل أبو حمص · ' + CATALOG.tests.length + ' تحليل</div>';
+    homeBox.appendChild(foot);
+  }
 }
 
 function goHome(){
@@ -1536,7 +1556,7 @@ function labCardPublic(l){
   if (l.phone){
     const call = el('a');
     call.href = 'tel:' + l.phone;
-    call.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.2 2.4 3.2 4.4 5.6 5.6l1.9-1.9c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V19c0 .6-.4 1-1 1C10.6 20 4 13.4 4 5.4c0-.6.4-1 1-1h3.1c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-1.9 1.9z"/></svg>';
+    call.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8.4 3.6H6a2.4 2.4 0 0 0-2.4 2.4c0 8 6.4 14.4 14.4 14.4a2.4 2.4 0 0 0 2.4-2.4v-2.4l-4-1.6-2 2a13.4 13.4 0 0 1-6.4-6.4l2-2z"/></svg>';
     call.appendChild(document.createTextNode(l.phone));
     acts.appendChild(call);
     const wa = el('a', 'wa');

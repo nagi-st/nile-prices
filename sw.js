@@ -1,7 +1,7 @@
 /* Price List — service worker
    الأبليكيشن يشتغل أوفلاين بالكامل: الصفحة والخطوط والبيانات محفوظة محلياً. */
 
-const VERSION = 'pricelist-v19';
+const VERSION = 'pricelist-v20';
 const SHELL = [
   './',
   'index.html',
@@ -14,6 +14,10 @@ const SHELL = [
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/fonts.css',
+  'assets/fonts/plex-arabic-400.woff2',
+  'assets/fonts/plex-arabic-600.woff2',
+  'assets/fonts/plex-latin-400.woff2',
+  'assets/fonts/plex-latin-600.woff2',
   'assets/fonts/cairo-arabic-400.woff2',
   'assets/fonts/cairo-latin-400.woff2'
 ];
