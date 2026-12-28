@@ -1569,7 +1569,7 @@ const RX = { endpoint: 'https://nile-rx.mido-robab.workers.dev' };   // Worker �
    مش بيختار لوحده أبدًا.
    ------------------------------------------------------------------ */
 const RX_FAMILIES = {
-  hemoglobin: ['HGB', 'HB2'],                                     // Hemoglobin 40 / Hb% 10
+  hemoglobin: ['HGB'],                                            // هيموجلوبين 40 (قرار أحمد: HB = HGB، وHb% تفضل بالكتالوج للطلب اليدوي)
   hbs:        ['HBSAG', 'HBSHEPAT2', 'HEPATITI5', 'HBSHEPATIT'],  // HBs Ag x3 / HBs Ab
   hba1c:      ['HbA1C', 'GLYCOSYLAT'],
   t3:         ['Total T3', 'FREET3'],
@@ -1918,6 +1918,11 @@ function rxMatch(name){
       const one = RX_FAMILIES[iggTok && !igmTok ? 'toxo_igg' : 'toxo_igm'][0];
       const t = CATALOG.tests.find(x => x.code === one);
       if (t) return { t: t, exact: false, alias: true };
+    }
+    // «Hb%» لو مكتوبة كده فعلًا على الورق تفضل Hb% (10) — الاختصار HB بس هو اللي بيروح لهيموجلوبين
+    if (fam === 'hemoglobin' && /hb\s*%/i.test(name)){
+      const hb2 = CATALOG.tests.find(t => t.code === 'HB2');
+      if (hb2) return { t: hb2, exact: false, alias: true };
     }
     const opts = (RX_FAMILIES[fam] || []).map(c => CATALOG.tests.find(t => t.code === c)).filter(Boolean);
     if (opts.length === 1) return { t: opts[0], exact: false, alias: true };
