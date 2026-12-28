@@ -9,7 +9,9 @@ const BACKEND = {
   apiKey: '',     // Firebase Web API key (مفتاح عام بطبيعته)
   pricesUrl: ''   // بديل ثابت: رابط prices.json لو مفيش باك-إند
 };
-const PASSWORD = 'nile2026';  // وضع تجريبي بس — الباسورد الحقيقي على فايربيز
+/* مفيش سيرفر مربوط لحد دلوقتي. الشاشات اللي محتاجة سيرفر (الشكاوى، حسابات المعامل،
+   دليل المعامل، لوحة التحكم) مقفولة وبتقول «قريب» بدل ما تدّعي إنها شغالة. */
+const CONNECTED = !!(BACKEND.dbUrl && BACKEND.apiKey);
 const CACHE_KEY  = 'pricelist.catalog.v1';
 
 let CATALOG = { lab:{name:'',phone:''}, currency:'ج.م', updated:'', tests:[] };
@@ -428,9 +430,51 @@ function paintNotif(){
   if (nb){ nb.hidden = !total; nb.textContent = String(total); }
 }
 
+
+/* ---------- بانل «قريبًا» للشاشات اللي محتاجة سيرفر ---------- */
+function soonHtml(title, text, tag){
+  return '<div class="soon-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm1 5h-2v6h2V7zm0 8h-2v2h2v-2z"/></svg></div>'
+    + '<h3>' + title + '</h3><p>' + text + '</p>'
+    + (tag ? '<span class="soon-tag">' + tag + '</span>' : '');
+}
+function soonPanel(title, text, tag){
+  const d = el('div', 'soon');
+  d.innerHTML = soonHtml(title, text, tag);
+  return d;
+}
+function adminSoon(){
+  const page = $('#admin');
+  const old = $('#adminSoon'); if (old) old.remove();
+  const lock = $('#adminLock'); if (lock) lock.hidden = true;
+  const panel = $('#adminPanel'); if (panel) panel.hidden = true;
+  const d = soonPanel('لوحة التحكم هتشتغل قريب', 'الإشعارات والموافقات وتعديل الأسعار محتاجين ربط السيرفر عشان أي تعديل يوصل لكل الأجهزة. لحد ساعتها قائمة الأسعار المنشورة هي المرجع.', 'قريبًا');
+  d.id = 'adminSoon';
+  page.appendChild(d);
+}
+function complaintSoon(){
+  const page = $('#complaint');
+  ['authBox','complaintForm','complaintDone'].forEach(id => { const x = $('#' + id); if (x) x.hidden = true; });
+  const old = $('#complaintSoon'); if (old) old.remove();
+  const d = soonPanel('الشكاوى هتشتغل قريب', 'استقبال شكاوى الأسعار محتاج ربط السيرفر عشان توصل للإدارة فعلاً. مش بنستقبل شكوى قبل كده عشان محدش يفتكر إنها وصلت وهي ما وصلتش.', 'قريبًا');
+  d.id = 'complaintSoon';
+  page.appendChild(d);
+}
+function dirSoon(){
+  const box = $('#list');
+  if (!box) return;
+  box.innerHTML = '';
+  const sw = $('#searchWrap'); if (sw) sw.hidden = true;
+  const ub = document.querySelector('.upd-bar'); if (ub) ub.hidden = true;
+  const e = $('#empty'); if (e) e.hidden = true;
+  const c = $('#count'); if (c) c.textContent = 'دليل المعامل';
+  const u = $('#updated'); if (u) u.textContent = '';
+  box.appendChild(soonPanel('دليل المعامل هيتفعّل قريب', 'الدليل وتسجيل المعامل محتاجين ربط السيرفر عشان بيانات كل معمل تظهر للجميع. قائمة الأسعار شغالة عادي من غير الدليل.', 'قريبًا'));
+}
+
 function openAdmin(){
   $('#admin').hidden = false;
   document.body.style.overflow = 'hidden';
+  if (!CONNECTED){ adminSoon(); return; }
   const authed = sessionStorage.getItem('pricelist.auth') === '1';
   if (BACKEND.dbUrl && BACKEND.apiKey && $('#email')) $('#email').hidden = false;
   $('#adminLock').hidden = authed;
@@ -788,6 +832,7 @@ let photoData = null;
 function openComplaint(){
   $('#complaint').hidden = false;
   document.body.style.overflow = 'hidden';
+  if (!CONNECTED){ complaintSoon(); return; }
   showGate();
   const dl = $('#testsList');
   if (!dl.children.length){
@@ -937,14 +982,8 @@ function init(){
       }
       return;
     }
-    if (p === PASSWORD){
-      sessionStorage.setItem('pricelist.auth', '1');
-      $('#adminLock').hidden = true; $('#adminPanel').hidden = false;
-      paintAdmin();
-    } else {
-      $('#lockMsg').hidden = false;
-      $('#lockMsg').textContent = 'الباسورد غلط';
-    }
+    $('#lockMsg').hidden = false;
+    $('#lockMsg').textContent = 'لوحة التحكم هتتفعّل بعد ربط السيرفر';
   });
   $('#pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginBtn').click(); });
 
@@ -1029,15 +1068,16 @@ function renderTiles(){
   const nb = notifCount();
   const tiles = [
     { id:'prices',    title:'قائمة الأسعار', sub:`${CATALOG.tests.length} تحليل بأسعارهم`, icon:'tag',      c:'#0e6ba8', bg:'#e8f2fa' },
-    { id:'labs',      title:'دليل المعامل',  sub:'معامل أبو حمص المسجلة',                  icon:'building', c:'#0f8a86', bg:'#e4f5f3' },
+    { id:'labs',      title:'دليل المعامل',  sub: CONNECTED ? 'معامل أبو حمص المسجلة' : 'هيتفعّل قريب',                  icon:'building', c:'#0f8a86', bg:'#e4f5f3' },
     { id:'library',   title:'Tests Library', sub:'شرح التحاليل ومصادرها',                  icon:'book',     c:'#8a6bb0', bg:'#f1ecf8' },
-    { id:'rx',        title:'قراءة روشتة',   sub:'صوّر الروشتة واعرف التحاليل',            icon:'cam',      c:'#b04a52', bg:'#fbeced' },
-    { id:'complaint', title:'الشكاوى',       sub:'بلّغ عن سعر مخالف',                      icon:'chat',     c:'#9a7433', bg:'#f7efdf' },
+    { id:'rx',        title:'قراءة روشتة',   sub:'اختار التحاليل واحسب الطلب',            icon:'cam',      c:'#b04a52', bg:'#fbeced' },
+    { id:'complaint', title:'الشكاوى',       sub: CONNECTED ? 'بلّغ عن سعر مخالف' : 'هتشتغل قريب',                      icon:'chat',     c:'#9a7433', bg:'#f7efdf' },
     { id:'account',   title: mine ? (mine.name || 'معملي') : (g ? 'حسابي' : 'تسجيل الدخول'),
-      sub: mine ? (mine.status === 'approved' ? 'معملك ظاهر في الدليل' : 'طلبك تحت المراجعة')
+      sub: !CONNECTED ? 'هيتفعّل قريب'
+           : mine ? (mine.status === 'approved' ? 'معملك ظاهر في الدليل' : 'طلبك تحت المراجعة')
            : (g ? g.email : 'بحساب جوجل'),
       icon:'user', c:'#0b2b45', bg:'#e9eef4', google: !g },
-    { id:'admin',     title:'مدير النظام',   sub: nb ? (nb === 1 ? 'عنصر جديد محتاج مراجعتك' : `${nb} عناصر جديدة محتاجة مراجعتك`) : 'الإشعارات والموافقات والأسعار',
+    { id:'admin',     title:'مدير النظام',   sub: !CONNECTED ? 'هيتفعّل قريب' : nb ? (nb === 1 ? 'عنصر جديد محتاج مراجعتك' : `${nb} عناصر جديدة محتاجة مراجعتك`) : 'الإشعارات والموافقات والأسعار',
       icon:'shield', c:'#123f5f', bg:'#e6eef5', badge: nb },
     { id:'about',     title:'حول البرنامج',  sub:'عن الرابطة وبيانات التواصل',             icon:'info',     c:'#5d7a92', bg:'#eef3f7' }
   ];
@@ -1061,7 +1101,10 @@ function renderTiles(){
       else if (t.id === 'complaint') openComplaint();
       else if (t.id === 'about') openAbout();
       else if (t.id === 'admin') openAdmin();
-      else if (t.id === 'account') openAddLab(mine ? mine.id : null);
+      else if (t.id === 'account'){
+        if (!CONNECTED){ toast('تسجيل الدخول بحساب جوجل هيتفعّل قريب'); return; }
+        openAddLab(mine ? mine.id : null);
+      }
     });
     box.appendChild(b);
   });
@@ -1116,10 +1159,7 @@ function setGSession(v){ if (v) localStorage.setItem(GSESSION_KEY, JSON.stringif
 
 function signInGoogle(){
   if (!GOOGLE.clientId){
-    // وضع تجريبي — الدخول الحقيقي على فايربيز (Google provider)
-    setGSession({ email: 'lab.demo@gmail.com', name: 'حساب جوجل (تجريبي)' });
-    renderTiles();
-    renderLabForm();
+    toast('تسجيل الدخول بحساب جوجل هيتفعّل قريب');
     return;
   }
   toast('الدخول بحساب جوجل هيتفعّل بعد ربط فايربيز');
@@ -1235,6 +1275,7 @@ function saveLab(msg){
 
 /* عرض الدليل */
 function paintDir(){
+  if (!CONNECTED){ dirSoon(); return; }
   const dir = readDir();
   const g = gSession();
   const mine = g ? Object.values(dir).filter(l => l.uid === g.email || l.email === g.email) : [];
@@ -1372,16 +1413,16 @@ function checkLabNotice(){
 
 /* ================= قارئ الروشتة (صورة → أسماء تحاليل) ================= */
 const RX = { endpoint: '' };   // لينك Worker قراءة الروشتة — فاضي = وضع تجريبي
-const RX_SAMPLE = ['CBC','TSH','Vitamin D','Fasting blood sugar','Serum Ferritin','Urine Examination','Alpha fetoprotein'];
 const RX_KEY = 'pricelist.rx.v1';
-let rxItems = [], rxMiss = [], rxPhoto = '', rxBusy = false;
+let rxItems = [], rxMiss = [], rxPhoto = '', rxBusy = false, rxManual = false;
 
 function openRx(){
   $('#rx').hidden = false;
   document.body.style.overflow = 'hidden';
   $('#fabRx').hidden = true;
   if (location.hash !== '#/rx') history.replaceState(null, '', '#/rx');
-  renderPick();
+  rxManual = true; rxItems = []; rxMiss = [];
+  renderResults();
   window.scrollTo({ top: 0 });
 }
 /* ---------- مشاركة اللينك + QR ---------- */
@@ -1662,7 +1703,8 @@ async function startRead(){
 
 function readPrescription(dataUrl){
   if (!RX.endpoint){
-    return new Promise(r => setTimeout(() => r({ ok: true, names: RX_SAMPLE.slice() }), 1700));
+    // مفيش خدمة قراءة مربوطة — منرجّعش نتيجة وهمية أبدًا
+    return Promise.resolve({ ok: false, soon: true });
   }
   return fetch(RX.endpoint, {
     method: 'POST',
@@ -1693,6 +1735,17 @@ function renderFail(res){
   ic.style.background = '#fff4e0';
   ic.innerHTML = '<svg viewBox="0 0 24 24" style="fill:#a2700c"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
   box.appendChild(ic);
+  if (res.soon){
+    box.appendChild(el('h3', '', 'قراية الصورة هتشتغل قريب'));
+    box.appendChild(el('p', '', 'قراية صورة الروشتة بالذكاء الاصطناعي لسه مش متفعّلة. تقدر تختار التحاليل بنفسك من البحث وتحسب الطلب دلوقتي.'));
+    const r0 = el('div', 'rxbtns');
+    const m0 = el('button', 'primary', 'اختار التحاليل يدوي');
+    m0.addEventListener('click', () => { rxManual = true; rxItems = []; rxMiss = []; renderResults(); });
+    r0.appendChild(m0);
+    box.appendChild(r0);
+    b.appendChild(box);
+    return;
+  }
   box.appendChild(el('h3', '', res.offline ? 'محتاجين نت للقراية' : res.busy ? 'الخدمة مشغولة دلوقتي' : 'مقدرناش نقرا الصورة'));
   box.appendChild(el('p', '', res.offline
     ? 'القراية بتحتاج إنترنت لحظتها. جرّب تاني لما النت يرجع، أو اكتب التحاليل بالبحث العادي.'
@@ -1715,11 +1768,18 @@ function rxTotal(){
 
 function renderResults(){
   const b = rxHead();
+  if (rxManual){
+    const note = el('div', 'soon');
+    note.innerHTML = soonHtml('قراية صورة الروشتة هتشتغل قريب', 'القراية بالذكاء الاصطناعي لسه مش متفعّلة. اختار التحاليل بنفسك من البحث تحت، والسعر الإجمالي بيتحسب على طول.', 'قريبًا');
+    b.appendChild(note);
+  }
   const sum = el('div', 'rxsum');
-  sum.appendChild(el('span', '', `لقينا ${rxItems.length + rxMiss.length} اسم`));
-  const again = el('button', 'linkbtn', 'صورة تانية');
-  again.addEventListener('click', pickFile);
-  sum.appendChild(again);
+  sum.appendChild(el('span', '', rxManual ? `${rxItems.length} تحليل في الطلب` : `لقينا ${rxItems.length + rxMiss.length} اسم`));
+  if (!rxManual){
+    const again = el('button', 'linkbtn', 'صورة تانية');
+    again.addEventListener('click', pickFile);
+    sum.appendChild(again);
+  }
   b.appendChild(sum);
 
   const list = el('div', 'rxlist');
