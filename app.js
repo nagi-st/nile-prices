@@ -1561,8 +1561,38 @@ async function checkLabNotice(){
   else if (mine.status === 'rejected') toast('طلب انضمام معملك اترفض — تقدر تعدّل البيانات وتبعته تاني');
 }
 const RX = { endpoint: 'https://nile-rx.mido-robab.workers.dev' };   // Worker قراءة الروشتة (المفتاح على السيرفر)
+
+/* ------------------------------------------------------------------
+   اختصارات خط الدكاترة — بتتطبق على الأسماء اللي القارئ بيرجّعها.
+   كل اختصار بيوصل لعيلة تحاليل موجودة فعلًا في الكتالوج (679 تحليل).
+   لو العيلة فيها أكتر من تحليل مسعّر، الموقع بيسأل الفني يختار —
+   مش بيختار لوحده أبدًا.
+   ------------------------------------------------------------------ */
+const RX_FAMILIES = {
+  hemoglobin: ['HGB', 'HB2'],                                     // Hemoglobin 40 / Hb% 10
+  hbs:        ['HBSAG', 'HBSHEPAT2', 'HEPATITI5', 'HBSHEPATIT'],  // HBs Ag x3 / HBs Ab
+  hba1c:      ['HbA1C', 'GLYCOSYLAT'],
+  t3:         ['Total T3', 'FREET3'],
+  ft3:        ['FT3', 'T3FREEFT3'],
+  t4:         ['Total T4', 'FREET4'],
+  ft4:        ['FT4', 'T4FREEFT4'],
+  toxo:       ['TOXOPLAS3', 'TOXOPLAS4', 'TOXOPLASMO'],            // IgG / IgM / Total
+  bloodgroup: ['BLOODGROUP', 'BLOODGRO2', 'BLOODGRO3'],
+  widal:      ['WIDALLTEST', 'Direct Agglutination test for Widal']
+};
+const RX_ALIAS = {
+  hb: 'hemoglobin', hgb: 'hemoglobin', hemoglobin: 'hemoglobin', haemoglobin: 'hemoglobin',
+  hb1c: 'hemoglobin', hbic: 'hemoglobin', hblc: 'hemoglobin',
+  hbs: 'hbs', hbsag: 'hbs', hbsab: 'hbs',
+  hba1c: 'hba1c',
+  t3: 't3', t4: 't4', ft3: 'ft3', ft4: 'ft4',
+  toxo: 'toxo', toxop: 'toxo', toxpl: 'toxo', toxplasm: 'toxo', toxplasma: 'toxo',
+  toxoplasma: 'toxo', toxoplasmosis: 'toxo',
+  bg: 'bloodgroup', abo: 'bloodgroup', rh: 'bloodgroup',
+  widal: 'widal'
+};
 const RX_KEY = 'pricelist.rx.v1';
-let rxItems = [], rxMiss = [], rxPhoto = '', rxBusy = false, rxManual = false;
+let rxItems = [], rxMiss = [], rxAsk = [], rxPhoto = '', rxBusy = false, rxManual = false;
 
 function openRx(){
   $('#rx').hidden = false;
@@ -1841,13 +1871,14 @@ async function startRead(){
 
   if (!res.ok){ renderFail(res); return; }
 
-  rxItems = []; rxMiss = [];
+  rxItems = []; rxMiss = []; rxAsk = [];
   res.names.forEach(n => {
     const m = rxMatch(n);
-    if (m) rxItems.push({ name: n, t: m.t, exact: m.exact });
+    if (m && m.ask) rxAsk.push({ name: n, opts: m.ask });
+    else if (m) rxItems.push({ name: n, t: m.t, exact: m.exact });
     else rxMiss.push(n);
   });
-  if (!rxItems.length && !rxMiss.length){ renderFail({ empty: true }); return; }
+  if (!rxItems.length && !rxMiss.length && !rxAsk.length){ renderFail({ empty: true }); return; }
   renderResults();
 }
 
@@ -1872,10 +1903,23 @@ function readPrescription(dataUrl){
 function rxMatch(name){
   const q = norm(name);
   if (!q) return null;
+  // اختصار من خط الدكاترة (HB, HBs, T3, Toxplasm…): بنترجمه لعيلة موجودة في الكتالوج.
+  // بيتشيّك قبل المطابقة الحرفية، عشان «HB» متتقريش «Hb%» لوحدها من غير ما نسأل.
+  const fam = RX_ALIAS[q.split(' ')[0]];
+  if (fam){
+    const opts = (RX_FAMILIES[fam] || []).map(c => CATALOG.tests.find(t => t.code === c)).filter(Boolean);
+    if (opts.length === 1) return { t: opts[0], exact: false, alias: true };
+    if (opts.length > 1) return { ask: opts, alias: true };
+  }
+
   const exact = CATALOG.tests.find(t => norm(t.ar) === q || norm(t.en) === q || norm(t.code) === q);
   if (exact) return { t: exact, exact: true };
+
   const scored = CATALOG.tests.map(t => ({ t, s: score(t, q) })).filter(x => x.s < 99).sort((a, b) => a.s - b.s);
-  return scored.length ? { t: scored[0].t, exact: false } : null;
+  if (!scored.length) return null;
+  const best = scored.filter(x => x.s === scored[0].s);
+  if (best.length > 1) return { ask: best.slice(0, 5).map(x => x.t) };
+  return { t: scored[0].t, exact: false };
 }
 
 function renderFail(res){
@@ -1924,7 +1968,7 @@ function renderResults(){
     b.appendChild(note);
   }
   const sum = el('div', 'rxsum');
-  sum.appendChild(el('span', '', rxManual ? `${rxItems.length} تحليل في الطلب` : `لقينا ${rxItems.length + rxMiss.length} اسم`));
+  sum.appendChild(el('span', '', rxManual ? `${rxItems.length} تحليل في الطلب` : `لقينا ${rxItems.length + rxMiss.length + rxAsk.length} اسم`));
   if (!rxManual){
     const again = el('button', 'linkbtn', 'صورة تانية');
     again.addEventListener('click', pickFile);
@@ -1952,15 +1996,6 @@ function renderResults(){
     list.appendChild(row);
   });
   b.appendChild(list);
-
-  if (rxMiss.length){
-    const m = el('div', 'rxmiss');
-    m.appendChild(el('h4', '', 'أسماء مش موجودة في الكتالوج — ضيفها بالبحث لو موجودة باسم تاني'));
-    const tags = el('div', 'tags');
-    rxMiss.forEach(n => tags.appendChild(el('span', 'tag2', n)));
-    m.appendChild(tags);
-    b.appendChild(m);
-  }
 
   const add = el('div', 'rxadd');
   add.appendChild(el('label', '', 'ضيف تحليل بالبحث'));
@@ -1995,6 +2030,58 @@ function renderResults(){
   btn.addEventListener('click', find);
   b.appendChild(add);
 
+  if (rxAsk.length){
+    const q = el('div', 'rxask');
+    q.appendChild(el('h4', '', 'محتاجين تختار — القارئ مش متأكد من الاسم'));
+    rxAsk.forEach((a, ai) => {
+      const card = el('div', 'rx-ask');
+      const nm = el('div', 'rx-name');
+      nm.appendChild(document.createTextNode(`اتقرت «${a.name}»`));
+      nm.appendChild(el('span', 'rx-flag chk', 'راجع الاسم'));
+      card.appendChild(nm);
+      card.appendChild(el('div', 'rx-sub', 'اختار التحليل الصح من الكتالوج — مفيش سعر لحد ما تختار.'));
+      const opts = el('div', 'rxask-opts');
+      a.opts.forEach(t => {
+        const ob = document.createElement('button');
+        ob.type = 'button';
+        ob.appendChild(document.createTextNode(t.ar || t.en));
+        ob.appendChild(el('span', '', `${t.code} · ${t.price ? t.price + ' ' + CATALOG.currency : 'السعر غير محدد'}`));
+        ob.addEventListener('click', () => {
+          if (!rxItems.some(i => i.t.code === t.code)) rxItems.push({ name: a.name, t: t, exact: true });
+          rxAsk.splice(ai, 1);
+          renderResults();
+        });
+        opts.appendChild(ob);
+      });
+      const skip = el('button', 'linkbtn', 'مش هي — سيبها');
+      skip.type = 'button';
+      skip.addEventListener('click', () => { rxMiss.push(a.name); rxAsk.splice(ai, 1); renderResults(); });
+      opts.appendChild(skip);
+      card.appendChild(opts);
+      q.appendChild(card);
+    });
+    b.appendChild(q);
+  }
+
+  if (rxMiss.length){
+    const m = el('div', 'rxmiss');
+    m.appendChild(el('h4', '', 'مش موجود في القايمة — راجع الاسم'));
+    m.appendChild(el('p', '', 'الأسماء دي اتقرت ومش لاقيينها في الـ679 تحليل. دوس على الاسم وهيدوّر عليه في الكتالوج — غالبًا مكتوبة بشكل تاني، مش إن التحليل مش موجود.'));
+    const tags = el('div', 'tags');
+    rxMiss.forEach(n => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'tag2';
+      t.appendChild(document.createTextNode(n));
+      t.appendChild(el('span', 'rx-flag chk', 'راجع الاسم'));
+      t.addEventListener('click', () => { inp.value = n; find(); inp.focus(); });
+      tags.appendChild(t);
+    });
+    m.appendChild(tags);
+    b.appendChild(m);
+  }
+
+
   const bar = el('div', 'rxbar');
   const tot = el('div', 'tot');
   tot.appendChild(el('b', '', `${rxTotal()} ${CATALOG.currency}`));
@@ -2002,6 +2089,7 @@ function renderResults(){
   bar.appendChild(tot);
   const conf = el('button', 'primary', 'تأكيد الطلب');
   conf.disabled = !rxItems.length;
+  if (rxAsk.length) bar.appendChild(el('small', 'rxpend', `فيه ${rxAsk.length} اسم مستني اختيارك فوق`));
   conf.addEventListener('click', renderDone);
   bar.appendChild(conf);
   b.appendChild(bar);

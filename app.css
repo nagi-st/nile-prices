@@ -682,3 +682,19 @@ main#main{padding-bottom:84px}
 }
 
 .rxbar .primary[disabled]{opacity:.45;box-shadow:none}
+
+/* اختيار الفني لما القارئ يكون مش متأكد من الاسم */
+.rxask{margin-top:16px;background:#eef6fd;border:1px solid #cfe4f5;border-radius:14px;padding:12px 14px}
+.rxask h4{margin:0 0 10px;font-size:13.5px;color:#1a5f8f}
+.rx-ask{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(11,43,69,.08)}
+.rx-ask:last-child{margin-bottom:0}
+.rxask-opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.rxask-opts button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;border:1px solid #cfe4f5;
+  color:var(--navy);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:start}
+.rxask-opts button span{font-size:11.5px;font-weight:600;color:var(--muted)}
+.rxask-opts button:hover{border-color:var(--sea);background:#f7fbff}
+.rxask-opts .linkbtn{border:0;background:transparent;color:#a2700c;font-size:12.5px;padding:7px 4px;flex-direction:row}
+.rxmiss p{font-size:12.5px;color:#8a6516;margin:0 0 9px;line-height:1.6}
+.rxmiss .tag2{cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+.rxmiss .tag2:hover{background:#fffdf8;border-color:#e2c896}
+.rxpend{display:block;width:100%;text-align:center;font-size:12px;color:#a2700c;margin-top:6px}
