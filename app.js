@@ -1594,6 +1594,7 @@ const RX_ALIAS = {
 };
 const RX_KEY = 'pricelist.rx.v1';
 let rxItems = [], rxMiss = [], rxAsk = [], rxPhoto = '', rxBusy = false, rxManual = false;
+let rxMode = 'read';   // 'read' = قراءة روشتة · 'price' = تسعير روشتة (نفس القراية، وغرض تاني)
 
 function openRx(){
   $('#rx').hidden = false;
@@ -1708,18 +1709,14 @@ function rxHead(){
 
 function renderPick(msg){
   const b = rxHead();
+  $('#rxTitle').textContent = 'روشتة';
   const intro = el('div', 'rxintro');
-  intro.appendChild(el('h3', '', 'صوّر الروشتة والموقع يطلّع أسماء التحاليل'));
-  intro.appendChild(el('p', '', 'القراية بالذكاء الاصطناعي مش مضمونة بالكامل مع خط الدكاترة — هتراجع الأسماء بنفسك قبل ما تعتمد الطلب.'));
+  intro.appendChild(el('h3', '', 'الروشتة بالصورة — اقراها أو سعّرها'));
+  intro.appendChild(el('p', '', 'نفس الصورة وغرضين مختلفين. القراية بالذكاء الاصطناعي مش مضمونة بالكامل مع خط الدكاترة — هتراجع الأسماء بنفسك قبل ما تعتمد.'));
   b.appendChild(intro);
 
-  const drop = el('button', 'drop');
-  drop.type = 'button';
-  drop.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 3h6l1.2 2H20a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2h3.8L9 3zm3 5a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6z"/></svg>';
-  drop.appendChild(el('b', '', 'صوّر الروشتة أو اختار صورة'));
-  drop.appendChild(el('small', '', 'JPG أو PNG — من الكاميرا أو من الاستوديو'));
-  drop.addEventListener('click', pickFile);
-  b.appendChild(drop);
+  b.appendChild(rxSection('read', 'قراءة روشتة', 'بنطلّع أسماء التحاليل من الصورة، وتراجعها وتضيفها للطلب.'));
+  b.appendChild(rxSection('price', 'تسعير روشتة', 'بنقرا الروشتة، ونسعّر كل تحليل نعرفه، ونديك الإجمالي — عرض سعر جاهز للنسخ أو الطباعة.'));
 
   const ul = el('ul', 'tips');
   ['اقرا في نور كويس والصورة تكون مسطحة على المكتب.',
@@ -1733,6 +1730,17 @@ function renderPick(msg){
     w.textContent = msg;
     b.appendChild(w);
   }
+}
+
+function rxSection(mode, title, desc){
+  const card = el('div', 'rxsec' + (rxMode === mode ? ' on' : ''));
+  card.appendChild(el('h3', '', title));
+  card.appendChild(el('p', '', desc));
+  const btn = el('button', 'primary', mode === 'read' ? 'صوّر الروشتة' : 'صوّر روشتة للسعر');
+  btn.type = 'button';
+  btn.addEventListener('click', () => { rxMode = mode; pickFile(); });
+  card.appendChild(btn);
+  return card;
 }
 
 function pickFile(){
@@ -1828,7 +1836,7 @@ function renderCrop(){
   wrap.addEventListener('pointerleave', stop);
 
   const row = el('div', 'rxbtns');
-  const go = el('button', 'primary', 'اقرا التحاليل');
+  const go = el('button', 'primary', rxMode === 'price' ? 'سعّر التحاليل' : 'اقرا التحاليل');
   go.addEventListener('click', async () => { rxPhoto = await cropImage(); startRead(); });
   const all = el('button', 'ghost', 'الصورة كلها');
   all.addEventListener('click', () => startRead());
@@ -1979,6 +1987,7 @@ function rxTotal(){
 
 function renderResults(){
   const b = rxHead();
+  $('#rxTitle').textContent = rxMode === 'price' ? 'تسعير روشتة' : 'قراءة روشتة';
   if (rxManual && !RX.endpoint){
     const note = el('div', 'soon');
     note.innerHTML = soonHtml('قراية صورة الروشتة هتشتغل قريب', 'دلوقتي اختار التحاليل بنفسك من البحث تحت، والسعر الإجمالي بيتحسب على طول.', 'قريبًا');
@@ -2104,12 +2113,71 @@ function renderResults(){
   tot.appendChild(el('b', '', `${rxTotal()} ${CATALOG.currency}`));
   tot.appendChild(el('small', '', `${rxItems.length} تحليل`));
   bar.appendChild(tot);
-  const conf = el('button', 'primary', 'تأكيد الطلب');
+  const conf = el('button', 'primary', rxMode === 'price' ? 'عرض السعر' : 'تأكيد الطلب');
   conf.disabled = !rxItems.length;
   if (rxAsk.length) bar.appendChild(el('small', 'rxpend', `فيه ${rxAsk.length} اسم مستني اختيارك فوق`));
-  conf.addEventListener('click', renderDone);
+  conf.addEventListener('click', rxMode === 'price' ? renderQuote : renderDone);
   bar.appendChild(conf);
   b.appendChild(bar);
+}
+
+function renderQuote(){
+  const items = rxItems.slice();
+  const total = rxTotal();
+  const left = rxAsk.map(a => a.name).concat(rxMiss);
+  const b = rxHead();
+  $('#rxTitle').textContent = 'تسعير روشتة';
+
+  const box = el('div', 'rxdone rxquote');
+  box.appendChild(el('h3', '', 'عرض سعر روشتة'));
+  box.appendChild(el('p', '', `${items.length} تحليل · ${new Date().toLocaleDateString('ar-EG')}`));
+
+  const list = el('div', 'rxlist');
+  items.forEach(it => {
+    const r = el('div', 'rx-row');
+    const m = el('div', 'rx-main');
+    const nm = el('div', 'rx-name');
+    nm.appendChild(document.createTextNode(it.t.ar || it.t.en));
+    nm.appendChild(el('span', 'rx-code', it.t.code || ''));
+    m.appendChild(nm);
+    m.appendChild(el('div', 'rx-sub', it.t.price ? `${it.t.price} ${CATALOG.currency}` : 'السعر غير محدد'));
+    r.appendChild(m);
+    list.appendChild(r);
+  });
+  box.appendChild(list);
+
+  if (left.length){
+    const m = el('div', 'rxmiss');
+    m.appendChild(el('h4', '', 'في الروشتة ومش مسعّر'));
+    m.appendChild(el('p', '', 'الأسماء دي اتقرت ومش لاقيينها بسعر في القايمة — راجعها قبل ما تبعته للعميل.'));
+    const tags = el('div', 'tags');
+    left.forEach(n => tags.appendChild(el('span', 'tag2', n)));
+    m.appendChild(tags);
+    box.appendChild(m);
+  }
+
+  const totRow = el('div', 'rxquotetot');
+  totRow.appendChild(el('span', '', 'الإجمالي'));
+  totRow.appendChild(el('b', '', `${total} ${CATALOG.currency}`));
+  box.appendChild(totRow);
+  box.appendChild(el('p', 'note', 'الأسعار من آخر تحديث لقايمة الرابطة — راجعها مع المعمل قبل الاعتماد.'));
+
+  const row = el('div', 'rxbtns');
+  const cp = el('button', 'primary', 'انسخ عرض السعر');
+  cp.addEventListener('click', () => {
+    const txt = items.map(it => `- ${it.t.ar || it.t.en} — ${it.t.price ? it.t.price + ' ' + CATALOG.currency : 'السعر غير محدد'}`).join('\n')
+      + (left.length ? `\n\nمش مسعّر: ${left.join('، ')}` : '')
+      + `\n\nالإجمالي: ${total} ${CATALOG.currency}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+    cp.textContent = 'اتنسخ ✓';
+  });
+  const pr = el('button', 'ghost', 'طباعة');
+  pr.addEventListener('click', () => window.print());
+  const done = el('button', 'ghost', 'خلصت');
+  done.addEventListener('click', () => { closeRx(); });
+  row.appendChild(cp); row.appendChild(pr); row.appendChild(done);
+  box.appendChild(row);
+  b.appendChild(box);
 }
 
 function renderDone(){
