@@ -8,7 +8,7 @@
    (ALLOW_ORIGIN الافتراضي https://nagi-st.github.io — عدّله لو الدومين اتغيّر.)
 */
 
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.5-flash';   // موديل القراءة
 const MAX_B64 = 4000000;          // ~3 MB صورة
 const PER_IP_PER_DAY = 40;
 
