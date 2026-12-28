@@ -447,7 +447,7 @@ function adminSoon(){
   const old = $('#adminSoon'); if (old) old.remove();
   const lock = $('#adminLock'); if (lock) lock.hidden = true;
   const panel = $('#adminPanel'); if (panel) panel.hidden = true;
-  const d = soonPanel('لوحة التحكم هتشتغل قريب', 'الإشعارات والموافقات وتعديل الأسعار محتاجين ربط السيرفر عشان أي تعديل يوصل لكل الأجهزة. لحد ساعتها قائمة الأسعار المنشورة هي المرجع.', 'قريبًا');
+  const d = soonPanel('لوحة التحكم هتشتغل قريب', 'تعديل الأسعار والموافقات هيتفعّلوا أول ما الخدمة تتوصل.', 'قريبًا');
   d.id = 'adminSoon';
   page.appendChild(d);
 }
@@ -455,7 +455,7 @@ function complaintSoon(){
   const page = $('#complaint');
   ['authBox','complaintForm','complaintDone'].forEach(id => { const x = $('#' + id); if (x) x.hidden = true; });
   const old = $('#complaintSoon'); if (old) old.remove();
-  const d = soonPanel('الشكاوى هتشتغل قريب', 'استقبال شكاوى الأسعار محتاج ربط السيرفر عشان توصل للإدارة فعلاً. مش بنستقبل شكوى قبل كده عشان محدش يفتكر إنها وصلت وهي ما وصلتش.', 'قريبًا');
+  const d = soonPanel('الشكاوى هتشتغل قريب', 'الخدمة دي لسه مش متاحة. هتقدر تبعت شكوى على أي سعر مخالف من هنا أول ما تتفعّل.', 'قريبًا');
   d.id = 'complaintSoon';
   page.appendChild(d);
 }
@@ -463,12 +463,12 @@ function dirSoon(){
   const box = $('#list');
   if (!box) return;
   box.innerHTML = '';
-  const sw = $('#searchWrap'); if (sw) sw.hidden = true;
+  const sr = document.querySelector('#searchWrap .search'); if (sr) sr.hidden = true;
   const ub = document.querySelector('.upd-bar'); if (ub) ub.hidden = true;
   const e = $('#empty'); if (e) e.hidden = true;
   const c = $('#count'); if (c) c.textContent = 'دليل المعامل';
   const u = $('#updated'); if (u) u.textContent = '';
-  box.appendChild(soonPanel('دليل المعامل هيتفعّل قريب', 'الدليل وتسجيل المعامل محتاجين ربط السيرفر عشان بيانات كل معمل تظهر للجميع. قائمة الأسعار شغالة عادي من غير الدليل.', 'قريبًا'));
+  box.appendChild(soonPanel('دليل المعامل هيتفعّل قريب', 'هتقدر تشوف معامل أبو حمص المسجلة وتضيف معملك أول ما الخدمة تتفعّل.', 'قريبًا'));
 }
 
 function openAdmin(){
@@ -1126,6 +1126,7 @@ function openList(m){
   $('#main').hidden = false;
   $('#fabRx').hidden = false;
   setMode(m);
+  const sr = document.querySelector('#searchWrap .search'); if (sr) sr.hidden = (m === 'labs');
   window.scrollTo({ top: 0 });
 }
 
@@ -1166,6 +1167,15 @@ function signInGoogle(){
 }
 
 function openAddLab(id){
+  if (!CONNECTED){
+    $('#addLab').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#fabRx').hidden = true;
+    const body = $('#addLabBody');
+    if (body){ body.innerHTML = ''; body.appendChild(soonPanel('تسجيل المعامل هيتفعّل قريب', 'هتقدر تضيف معملك وتظهر في دليل المعامل أول ما الخدمة تتفعّل.', 'قريبًا')); }
+    window.scrollTo({ top: 0 });
+    return;
+  }
   labFormCtx = id ? { mode: 'edit', id } : { mode: 'add' };
   $('#addLab').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -1737,7 +1747,7 @@ function renderFail(res){
   box.appendChild(ic);
   if (res.soon){
     box.appendChild(el('h3', '', 'قراية الصورة هتشتغل قريب'));
-    box.appendChild(el('p', '', 'قراية صورة الروشتة بالذكاء الاصطناعي لسه مش متفعّلة. تقدر تختار التحاليل بنفسك من البحث وتحسب الطلب دلوقتي.'));
+    box.appendChild(el('p', '', 'دلوقتي اختار التحاليل بنفسك من البحث، والسعر الإجمالي بيتحسب على طول.'));
     const r0 = el('div', 'rxbtns');
     const m0 = el('button', 'primary', 'اختار التحاليل يدوي');
     m0.addEventListener('click', () => { rxManual = true; rxItems = []; rxMiss = []; renderResults(); });
@@ -1770,7 +1780,7 @@ function renderResults(){
   const b = rxHead();
   if (rxManual){
     const note = el('div', 'soon');
-    note.innerHTML = soonHtml('قراية صورة الروشتة هتشتغل قريب', 'القراية بالذكاء الاصطناعي لسه مش متفعّلة. اختار التحاليل بنفسك من البحث تحت، والسعر الإجمالي بيتحسب على طول.', 'قريبًا');
+    note.innerHTML = soonHtml('قراية صورة الروشتة هتشتغل قريب', 'دلوقتي اختار التحاليل بنفسك من البحث تحت، والسعر الإجمالي بيتحسب على طول.', 'قريبًا');
     b.appendChild(note);
   }
   const sum = el('div', 'rxsum');
@@ -1851,6 +1861,7 @@ function renderResults(){
   tot.appendChild(el('small', '', `${rxItems.length} تحليل`));
   bar.appendChild(tot);
   const conf = el('button', 'primary', 'تأكيد الطلب');
+  conf.disabled = !rxItems.length;
   conf.addEventListener('click', renderDone);
   bar.appendChild(conf);
   b.appendChild(bar);
