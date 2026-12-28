@@ -757,7 +757,7 @@ function libCard(t){
   top.appendChild(names);
   const has = !!libEntry(t.code);
   const badge = el('div', 'lib-badge' + (has ? ' ok' : ''));
-  badge.textContent = has ? 'Available' : 'Coming soon';
+  badge.textContent = has ? 'متاح' : 'قريبًا';
   top.appendChild(badge);
   b.appendChild(top);
   b.addEventListener('click', () => openLibrary(t));
@@ -776,7 +776,7 @@ function openLibrary(t){
   if (!e){
     const soon = el('div', 'lib-soon');
     soon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm1 5h-2v6h2V7zm0 8h-2v2h2v-2z"/></svg>';
-    soon.appendChild(el('b', '', 'Coming soon'));
+    soon.appendChild(el('b', '', 'قريبًا'));
     soon.appendChild(el('span', '', 'Medical content for this test is still being collected from a trusted source. Nothing is written without a citation.'));
     body.appendChild(soon);
     const rr = el('div', 'lib-card');
