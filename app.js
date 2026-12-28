@@ -1569,8 +1569,10 @@ function openRx(){
   document.body.style.overflow = 'hidden';
   $('#fabRx').hidden = true;
   if (location.hash !== '#/rx') history.replaceState(null, '', '#/rx');
-  rxManual = true; rxItems = []; rxMiss = [];
-  renderResults();
+  rxItems = []; rxMiss = []; rxPhoto = ''; rxBusy = false;
+  /* لو خدمة القراية مربوطة، ابدأ بشاشة تصوير الروشتة. لو لأ، الاختيار اليدوي. */
+  rxManual = !RX.endpoint;
+  if (RX.endpoint) renderPick(''); else renderResults();
   window.scrollTo({ top: 0 });
 }
 /* ---------- مشاركة اللينك + QR ---------- */
@@ -1916,7 +1918,7 @@ function rxTotal(){
 
 function renderResults(){
   const b = rxHead();
-  if (rxManual){
+  if (rxManual && !RX.endpoint){
     const note = el('div', 'soon');
     note.innerHTML = soonHtml('قراية صورة الروشتة هتشتغل قريب', 'دلوقتي اختار التحاليل بنفسك من البحث تحت، والسعر الإجمالي بيتحسب على طول.', 'قريبًا');
     b.appendChild(note);
