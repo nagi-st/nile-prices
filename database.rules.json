@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "prices": {
+      ".read": true,
+      "tests": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "$code": {
+          "price":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000" },
+          "discount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+          "unit":     { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "sample":   { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "range":    { ".validate": "newData.isString() && newData.val().length <= 120" }
+        }
+      },
+      "meta": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "updated": { ".validate": "newData.isString() && newData.val().length <= 40" }
+      }
+    },
+
+    "labs": {
+      ".read": "(query.orderByChild === 'status' && query.equalTo === 'approved') || (auth != null && root.child('admins').child(auth.uid).val() === true)",
+      ".indexOn": ["status"],
+      "$uid": {
+        ".read": "data.child('status').val() === 'approved' || (auth != null && (root.child('admins').child(auth.uid).val() === true || auth.uid === $uid))",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && ((!data.exists() && newData.child('status').val() === 'pending') || (data.exists() && (newData.child('status').val() === data.child('status').val() || newData.child('status').val() === 'pending')))))",
+        ".validate": "newData.hasChildren(['name','status'])",
+        "name":      { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "manager":   { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "address":   { ".validate": "newData.isString() && newData.val().length <= 160" },
+        "phone":     { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "status":    { ".validate": "newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected'" },
+        "createdAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "updatedAt": { ".validate": "newData.isString() && newData.val().length <= 40" }
+      }
+    },
+
+    "labEmails": {
+      "$uid": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.uid === $uid)",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || auth.uid === $uid)",
+        ".validate": "newData.isString() && newData.val().length <= 120"
+      }
+    },
+
+    "complaints": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["createdAt"],
+      "$cid": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['createdAt'])",
+        "test":      { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "lab":       { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "note":      { ".validate": "newData.isString() && newData.val().length <= 600" },
+        "from":      { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "price":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+        "createdAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "image":     { ".validate": "newData.isString() && newData.val().length <= 700000" }
+      }
+    },
+
+    "admins": {
+      ".read": "auth != null",
+      ".write": false
+    }
+  }
+}

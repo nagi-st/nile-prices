@@ -5,12 +5,12 @@
    فاضي = وضع تجريبي (الحفظ محلي بس).
    بعد إنشاء Firebase: نضع رابط الداتابيز ومفتاح الويب. */
 const BACKEND = {
-  dbUrl: '',      // https://<project>-default-rtdb.firebaseio.com
-  apiKey: '',     // Firebase Web API key (مفتاح عام بطبيعته)
-  pricesUrl: ''   // بديل ثابت: رابط prices.json لو مفيش باك-إند
+  dbUrl: 'https://nile-prices-default-rtdb.europe-west1.firebasedatabase.app',
+  apiKey: 'AIzaSyB1QJlnI8ifKLxGwTvuBn6XCF4T3UVn_bQ',
+  pricesUrl: '',         // بديل ثابت: رابط prices.json لو مفيش باك-إند
+  adminEmail: 'mido.robab@gmail.com'
 };
-/* مفيش سيرفر مربوط لحد دلوقتي. الشاشات اللي محتاجة سيرفر (الشكاوى، حسابات المعامل،
-   دليل المعامل، لوحة التحكم) مقفولة وبتقول «قريب» بدل ما تدّعي إنها شغالة. */
+/* الباك-إند مربوط: الأسعار والشكاوى والمعامل بتتزامن بين كل الأجهزة. */
 const CONNECTED = !!(BACKEND.dbUrl && BACKEND.apiKey);
 const CACHE_KEY  = 'pricelist.catalog.v1';
 
@@ -475,11 +475,11 @@ function openAdmin(){
   $('#admin').hidden = false;
   document.body.style.overflow = 'hidden';
   if (!CONNECTED){ adminSoon(); return; }
-  const authed = sessionStorage.getItem('pricelist.auth') === '1';
-  if (BACKEND.dbUrl && BACKEND.apiKey && $('#email')) $('#email').hidden = false;
+  const authed = !!adminSession();
+  if ($('#email')){ $('#email').hidden = false; if (!$('#email').value) $('#email').value = BACKEND.adminEmail; }
   $('#adminLock').hidden = authed;
   $('#adminPanel').hidden = !authed;
-  if (authed){ paintNotif(); paintAdmin(); loadComplaints(); }
+  if (authed){ paintNotif(); paintAdmin(); loadComplaints(); loadLabs(); paintAdminDir(); }
 }
 function closeAdmin(){
   $('#admin').hidden = true;
@@ -531,25 +531,29 @@ async function save(){
   const patch = {};
   changes.forEach((v, code) => { patch[code] = v; });
   const updated = new Date().toISOString().slice(0, 10);
-  let ok = false;
+  let ok = false, why = '';
 
   if (BACKEND.dbUrl){
-    const token = sessionStorage.getItem('pricelist.token');
-    try {
-      const res = await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/prices/tests.json?auth=' + encodeURIComponent(token || ''), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch)
-      });
-      ok = res.ok;
-    } catch (e) { ok = false; }
+    const r = await dbFetch('/prices/tests.json', { method: 'PATCH', body: patch }, ADMIN_AUTH_KEY);
+    if (r.ok){
+      await dbFetch('/prices/meta.json', { method: 'PATCH', body: { updated } }, ADMIN_AUTH_KEY);
+      ok = true;
+    } else if (r.status === 401 || r.status === 403){
+      authWrite(ADMIN_AUTH_KEY, null);
+      why = 'الجلسة انتهت — سجّل دخول تاني';
+    } else if (r.offline){
+      why = 'مفيش نت — التعديل ما اتحفظش، جرّب تاني';
+    } else {
+      why = 'السيرفر رفض الحفظ (' + r.status + ') — التعديل ما اتحفظش';
+    }
   } else {
     ok = true; // وضع تجريبي: الحفظ محلي
   }
 
   btn.disabled = false; btn.textContent = 'حفظ';
   if (!ok){
-    toast('مفيش نت — التعديل ما اتحفظش، جرّب تاني');
+    toast(why);
+    if (!adminSession()){ $('#adminPanel').hidden = true; $('#adminLock').hidden = false; }
     return;                       // القيم تفضل في الخانات زي ما هي
   }
   changes.forEach((v, code) => { const t = CATALOG.tests.find(x => x.code === code); if (t) Object.assign(t, v); });
@@ -558,19 +562,78 @@ async function save(){
   changes.clear();
   $('#saveBar').hidden = true;
   paint(); paintAdmin();
-  toast('تم الحفظ — الأسعار اتحدثت');
+  toast('تم الحفظ — الأسعار وصلت لكل الأجهزة');
 }
 
-/* دخول فايربيز (بريد + باسورد) */
-async function firebaseLogin(email, pass){
-  const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + BACKEND.apiKey, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: pass, returnSecureToken: true })
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.idToken || null;
+/* ---------- فايربيز: الدخول والتوكن ---------- */
+const ADMIN_AUTH_KEY = 'pricelist.admin.auth.v1';
+const LAB_AUTH_KEY   = 'pricelist.lab.auth.v1';
+
+function authRead(key){ try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) { return null; } }
+function authWrite(key, v){ try { if (v) sessionStorage.setItem(key, JSON.stringify(v)); else sessionStorage.removeItem(key); } catch (e) {} }
+
+async function fbPost(path, body){
+  try {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + path + '?key=' + BACKEND.apiKey,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    const code = (d && d.error && d.error.message) || '';
+    return { ok: r.ok, d: d || {}, code: code };
+  } catch (e) { return { ok: false, d: {}, code: 'OFFLINE' }; }
 }
+async function fbSignIn(email, password){
+  const { ok, d } = await fbPost('signInWithPassword', { email: email, password: password, returnSecureToken: true });
+  if (!ok) return null;
+  return { idToken: d.idToken, refreshToken: d.refreshToken, email: d.email, uid: d.localId, at: Date.now() };
+}
+async function fbRefresh(v){
+  if (!v || !v.refreshToken) return null;
+  try {
+    const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + BACKEND.apiKey,
+      { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(v.refreshToken) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return { idToken: d.id_token, refreshToken: d.refresh_token || v.refreshToken, email: v.email, uid: d.user_id, at: Date.now() };
+  } catch (e) { return null; }
+}
+/* توكن صالح للكتابة — يجدّده لو قرب يخلص (صلاحيته ساعة) */
+async function tokenFor(key){
+  const v = authRead(key);
+  if (!v) return '';
+  if (Date.now() - (v.at || 0) > 50 * 60 * 1000){
+    const n = await fbRefresh(v);
+    if (n){ authWrite(key, n); return n.idToken; }
+  }
+  return v.idToken;
+}
+function adminSession(){
+  const v = authRead(ADMIN_AUTH_KEY);
+  if (!v || !v.idToken) return null;
+  if (BACKEND.adminEmail && String(v.email || '').toLowerCase() !== String(BACKEND.adminEmail).toLowerCase()) return null;
+  return v;
+}
+
+/* ---------- نداءات قاعدة البيانات ---------- */
+function dbUrl(path){ return BACKEND.dbUrl.replace(/\/$/, '') + path; }
+async function dbFetch(path, opts, key){
+  const t = key ? await tokenFor(key) : '';
+  const sep = path.indexOf('?') === -1 ? '?' : '&';
+  const url = dbUrl(path) + sep + 'auth=' + encodeURIComponent(t || '');
+  const o = Object.assign({ cache: 'no-store' }, opts || {});
+  if (o.body !== undefined && typeof o.body !== 'string'){
+    o.body = JSON.stringify(o.body);
+    o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
+  }
+  try { return await fetch(url, o); }
+  catch (e) { return { ok: false, status: 0, offline: true, json: async () => null }; }
+}
+async function dbJson(path, opts, key){
+  const r = await dbFetch(path, opts, key);
+  if (!r.ok) return null;
+  try { return await r.json(); } catch (e) { return null; }
+}
+function dbQuery(s){ return encodeURIComponent(JSON.stringify(s)); }
 
 function toast(msg){
   const t = $('#toast');
@@ -688,65 +751,87 @@ function closeLibrary(){
 
 
 /* ---------- حسابات المعامل ---------- */
-const LABS_KEY = 'pricelist.labs.v1';
+/* ---------- حسابات المعامل ---------- */
+/* حساب المعمل = سجل المعمل في الدليل: التسجيل بيفتح صفحة الشكاوى وطلب إضافة المعمل،
+   والإدارة بس هي اللي بتوافق. */
+const LABS_KEY = 'pricelist.labs.v1';          // كاش آخر قراءة من السيرفر
 const SESSION_KEY = 'pricelist.session';
 
-function readLabs(){ try { return JSON.parse(localStorage.getItem(LABS_KEY) || '{}'); } catch(e){ return {}; } }
-function writeLabs(o){ try { localStorage.setItem(LABS_KEY, JSON.stringify(o)); } catch(e){} }
-function session(){ try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch(e){ return null; } }
+function readLabs(){ try { return JSON.parse(localStorage.getItem(LABS_KEY) || '{}'); } catch (e) { return {}; } }
+function writeLabs(o){ try { localStorage.setItem(LABS_KEY, JSON.stringify(o || {})); } catch (e) {} }
+function session(){ try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
 function setSession(v){ if (v) sessionStorage.setItem(SESSION_KEY, JSON.stringify(v)); else sessionStorage.removeItem(SESSION_KEY); }
+function myLab(){ const s = session(); if (!s) return null; return readLabs()[s.uid] || null; }
+function myStatus(){
+  const s = session(); if (!s) return '';
+  const l = readLabs()[s.uid];
+  return (l && l.status) || s.status || 'pending';
+}
+function isApproved(){ return myStatus() === 'approved'; }
+function statusText(st){ return { pending: 'منتظر موافقة الإدارة', approved: 'موافق عليه', rejected: 'مرفوض' }[st] || st || ''; }
 
-async function authRequest(path, body){
-  const res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + path + '?key=' + BACKEND.apiKey,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, data };
+async function refreshMyLab(){
+  const s = session();
+  if (!s || !BACKEND.dbUrl) return null;
+  const lab = await dbJson('/labs/' + s.uid + '.json', null, LAB_AUTH_KEY);
+  if (lab && typeof lab === 'object'){
+    const c = readLabs();
+    c[s.uid] = Object.assign({ id: s.uid }, lab);
+    writeLabs(c);
+    s.status = lab.status || 'pending';
+    s.name = lab.name || s.name;
+    setSession(s);
+    return lab;
+  }
+  return null;
 }
 
 async function doSignup(){
   const name = $('#sName').value.trim();
-  const email = $('#sEmail').value.trim();
+  const email = $('#sEmail').value.trim().toLowerCase();
   const pass = $('#sPass').value;
   const msg = $('#signupMsg');
   msg.hidden = false;
-  if (!name || !email || pass.length < 8){ msg.textContent = 'اكتب اسم المعمل وبريد صحيح وباسورد ٨ حروف على الأقل'; return; }
-  if (BACKEND.apiKey){
-    const { ok, data } = await authRequest('signUp', { email, password: pass, returnSecureToken: true });
-    if (!ok){ msg.textContent = 'البريد مستخدم بالفعل أو غير صالح'; return; }
-    const uid = data.localId;
-    await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/labs/' + uid + '.json?auth=' + encodeURIComponent(data.idToken), {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, status: 'pending', createdAt: new Date().toISOString() })
-    });
-    setSession({ uid, name, email, token: data.idToken, status: 'pending' });
-  } else {
-    const labs = readLabs();
-    if (Object.values(labs).some(l => l.email === email)){ msg.textContent = 'البريد مستخدم بالفعل'; return; }
-    const uid = 'local-' + Math.random().toString(36).slice(2, 9);
-    labs[uid] = { name, email, pass, status: 'pending', createdAt: new Date().toISOString() };
-    writeLabs(labs);
-    setSession({ uid, name, email, status: 'pending' });
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || pass.length < 8){
+    msg.textContent = 'اكتب اسم المعمل وبريد صحيح وباسورد ٨ حروف على الأقل'; return;
   }
+  if (!CONNECTED){ msg.textContent = 'التسجيل محتاج اتصال بالسيرفر'; return; }
+  msg.textContent = 'جارٍ إنشاء الحساب…';
+  const { ok, d, code } = await fbPost('signUp', { email: email, password: pass, returnSecureToken: true });
+  if (!ok){
+    msg.textContent = code === 'EMAIL_EXISTS' ? 'البريد ده متسجل قبل كده — جرّب تبويب الدخول'
+      : code === 'OFFLINE' ? 'مفيش نت — جرّب تاني' : 'مقدرناش نعمل الحساب — جرّب تاني';
+    return;
+  }
+  const uid = d.localId;
+  authWrite(LAB_AUTH_KEY, { idToken: d.idToken, refreshToken: d.refreshToken, email: email, uid: uid, at: Date.now() });
+  const now = new Date().toISOString();
+  const rec = { name: name, status: 'pending', createdAt: now, updatedAt: now };
+  const w = await dbFetch('/labs/' + uid + '.json', { method: 'PUT', body: rec }, LAB_AUTH_KEY);
+  if (!w.ok){ msg.textContent = 'الحساب اتعمل بس التسجيل ما اتحفظش — جرّب تسجيل الدخول تاني'; return; }
+  await dbFetch('/labEmails/' + uid + '.json', { method: 'PUT', body: JSON.stringify(email) }, LAB_AUTH_KEY);
+  const c = readLabs(); c[uid] = Object.assign({ id: uid }, rec); writeLabs(c);
+  setSession({ uid: uid, name: name, email: email, status: 'pending' });
   showGate();
+  toast('تم إنشاء الحساب — طلبك مستني موافقة الإدارة');
 }
 
 async function doLogin(){
-  const email = $('#lEmail').value.trim();
+  const email = $('#lEmail').value.trim().toLowerCase();
   const pass = $('#lPass').value;
   const msg = $('#authMsg'); msg.hidden = false;
-  if (BACKEND.apiKey){
-    const { ok, data } = await authRequest('signInWithPassword', { email, password: pass, returnSecureToken: true });
-    if (!ok){ msg.textContent = 'البريد أو الباسورد غلط'; return; }
-    const uid = data.localId;
-    const r = await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/labs/' + uid + '.json?auth=' + encodeURIComponent(data.idToken));
-    const lab = r.ok ? await r.json() : null;
-    setSession({ uid, name: lab && lab.name, email, token: data.idToken, status: (lab && lab.status) || 'pending' });
-  } else {
-    const labs = readLabs();
-    const entry = Object.entries(labs).find(([id, l]) => l.email === email && l.pass === pass);
-    if (!entry){ msg.textContent = 'البريد أو الباسورد غلط'; return; }
-    setSession({ uid: entry[0], name: entry[1].name, email, status: entry[1].status });
+  if (!email || !pass){ msg.textContent = 'اكتب البريد والباسورد'; return; }
+  if (!CONNECTED){ msg.textContent = 'الدخول محتاج اتصال بالسيرفر'; return; }
+  msg.textContent = 'جارٍ الدخول…';
+  const v = await fbSignIn(email, pass);
+  if (!v){ msg.textContent = 'البريد أو الباسورد غلط'; return; }
+  authWrite(LAB_AUTH_KEY, v);
+  const lab = await dbJson('/labs/' + v.uid + '.json', null, LAB_AUTH_KEY) || {};
+  if (lab && typeof lab === 'object' && lab.name){
+    const c = readLabs(); c[v.uid] = Object.assign({ id: v.uid }, lab); writeLabs(c);
   }
+  setSession({ uid: v.uid, name: lab.name || '', email: email, status: lab.status || 'pending' });
+  msg.textContent = '';
   showGate();
 }
 
@@ -757,74 +842,85 @@ function showGate(){
   $('#complaintForm').hidden = true;
   $('#complaintDone').hidden = true;
   $('#cGate').hidden = true;
-  if (!signedIn) return;
-  if (s.status === 'approved'){ $('#complaintForm').hidden = false; return; }
+  if (!signedIn){ $('#authBox').hidden = false; return; }
+  const st = myStatus();
+  if (st === 'approved'){ $('#complaintForm').hidden = false; return; }
   $('#cGate').hidden = false;
-  if (s.status === 'rejected'){
+  if (st === 'rejected'){
     $('#gateTitle').textContent = 'طلب التسجيل مرفوض';
-    $('#gateText').textContent = 'كلم إدارة الرابطة لو في حاجة غلط في بيانات معملك.';
+    $('#gateText').textContent = 'كلم إدارة الرابطة لو في حاجة غلط في بيانات معملك، أو عدّل بياناتك من «أضف معملك» وابعتها تاني.';
   } else {
     $('#gateTitle').textContent = 'طلبك منتظر موافقة الإدارة';
     $('#gateText').textContent = 'هنبلغك أول ما يتم الموافقة على حساب معملك.';
   }
 }
 
+/* لوحة التحكم: كل حسابات المعامل + الموافقة */
 async function loadLabs(){
+  const box = $('#labsList');
+  if (!box) return;
   let list = [];
-  if (BACKEND.dbUrl){
-    const token = sessionStorage.getItem('pricelist.token');
-    try {
-      const res = await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/labs.json?auth=' + encodeURIComponent(token || ''));
-      if (res.ok){ const o = await res.json() || {}; list = Object.entries(o).map(([id, v]) => ({ id, ...v })); }
-    } catch (e) {}
+  if (CONNECTED && adminSession()){
+    const o = await dbJson('/labs.json', null, ADMIN_AUTH_KEY);
+    if (o && typeof o === 'object'){
+      const emails = await dbJson('/labEmails.json', null, ADMIN_AUTH_KEY) || {};
+      const map = {};
+      Object.keys(o).forEach(id => { map[id] = Object.assign({ id: id, email: emails[id] || '' }, o[id]); });
+      writeLabs(map);
+    }
+    list = Object.keys(readLabs()).map(id => readLabs()[id]);
   } else {
-    list = Object.entries(readLabs()).map(([id, v]) => ({ id, ...v }));
+    list = Object.keys(readLabs()).map(id => readLabs()[id]);
   }
   list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const box = $('#labsList'); box.innerHTML = '';
+  box.innerHTML = '';
   const pending = list.filter(l => l.status === 'pending').length;
-  $('#lCount').hidden = !pending; $('#lCount').textContent = String(pending);
-  $('#labAccCount').textContent = list.length ? String(list.length) : '';
+  if ($('#lCount')){ $('#lCount').hidden = !pending; $('#lCount').textContent = String(pending); }
+  if ($('#labAccCount')) $('#labAccCount').textContent = list.length ? String(list.length) : '';
   if (!list.length){
-    box.appendChild(el('div', 'sub-empty', 'مفيش حسابات شكاوى مسجلة لحد الآن — الحساب بيتعمل من صفحة «شكوى على سعر» في الموقع.'));
+    box.appendChild(el('div', 'sub-empty', 'مفيش حسابات معامل مسجلة لحد الآن — الحساب بيتعمل من صفحة «شكوى على سعر» أو «أضف معملك».'));
     return;
   }
   list.forEach(l => box.appendChild(labCard(l)));
 }
+
 function labCard(l){
   const c = el('div', 'ccard');
   const body = el('div', 'cbody');
-  body.appendChild(el('div', 'ctest', l.name || l.email));
-  const st = { pending: 'منتظر', approved: 'موافق عليه', rejected: 'مرفوض' }[l.status] || l.status;
+  body.appendChild(el('div', 'ctest', l.name || l.email || 'معمل'));
   const m = el('div', 'cmeta');
-  m.textContent = (l.email || '') + ' · ' + st + ' · ' + fmtDate((l.createdAt || '').slice(0, 10));
+  m.textContent = [l.email, l.phone, l.status ? statusText(l.status) : '', fmtDate(String(l.createdAt || '').slice(0, 10))]
+    .filter(Boolean).join(' · ');
   body.appendChild(m);
+  if (l.address) body.appendChild(el('div', 'cmeta', l.address));
   c.appendChild(body);
-  if (l.status === 'pending'){
-    const wrap = el('div', 'labbtns');
+  const wrap = el('div', 'labbtns');
+  if (l.status !== 'approved'){
     const ok = el('button', 'mini ok', 'موافقة');
-    const no = el('button', 'mini no', 'رفض');
     ok.addEventListener('click', () => setLabStatus(l.id, 'approved'));
-    no.addEventListener('click', () => setLabStatus(l.id, 'rejected'));
-    wrap.appendChild(ok); wrap.appendChild(no);
-    c.appendChild(wrap);
+    wrap.appendChild(ok);
   }
+  if (l.status !== 'rejected'){
+    const no = el('button', 'mini no', 'رفض');
+    no.addEventListener('click', () => setLabStatus(l.id, 'rejected'));
+    wrap.appendChild(no);
+  }
+  if (wrap.children.length) c.appendChild(wrap);
   return c;
 }
+
 async function setLabStatus(id, status){
-  if (BACKEND.dbUrl){
-    const token = sessionStorage.getItem('pricelist.token');
-    try {
-      await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/labs/' + id + '/status.json?auth=' + encodeURIComponent(token || ''),
-        { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(status) });
-    } catch (e) { toast('مفيش نت — ما اتحفظش'); return; }
+  if (CONNECTED){
+    const r = await dbFetch('/labs/' + id + '/status.json', { method: 'PUT', body: JSON.stringify(status) }, ADMIN_AUTH_KEY);
+    if (!r.ok){ toast('مفيش نت — ما اتحفظش'); return; }
+    const c = readLabs(); if (c[id]) { c[id].status = status; writeLabs(c); }
+    const d = readDir(); if (d[id]) { d[id].status = status; writeDir(); }
   } else {
     const labs = readLabs(); if (labs[id]) { labs[id].status = status; writeLabs(labs); }
   }
-  loadLabs();
-  paintAdminDir();
+  loadLabs(); paintAdminDir(); renderTiles();
+  toast(status === 'approved' ? 'تمت الموافقة — المعمل بقى ظاهر في الدليل' : 'تم الرفض');
 }
-
 /* ---------- الشكوى ---------- */
 const COMPLAINTS_KEY = 'pricelist.complaints.v1';
 let photoData = null;
@@ -834,6 +930,7 @@ function openComplaint(){
   document.body.style.overflow = 'hidden';
   if (!CONNECTED){ complaintSoon(); return; }
   showGate();
+  refreshMyLab().then(() => { if (!$('#complaint').hidden) showGate(); });
   const dl = $('#testsList');
   if (!dl.children.length){
     CATALOG.tests.slice(0, 400).forEach(t => { const o = document.createElement('option'); o.value = t.ar; dl.appendChild(o); });
@@ -850,9 +947,12 @@ function pickPhoto(file){
   const prev = $('#photoPrev');
   prev.src = url; prev.hidden = false;
   $('#photoEmpty').hidden = true;
-  compress(file).then(b64 => { photoData = b64; }).catch(() => { photoData = null; });
+  compress(file, 1200, 0.72).then(async b64 => {
+    if (b64 && b64.length > 650000) b64 = await compress(file, 900, 0.6);
+    photoData = b64;
+  }).catch(() => { photoData = null; });
 }
-function compress(file, max = 1400, q = 0.8){
+function compress(file, max = 1200, q = 0.72){
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -870,73 +970,74 @@ async function sendComplaint(){
   const test = $('#cTest').value.trim();
   const lab = $('#cLab').value.trim();
   if (!test && !lab){ toast('اكتب اسم التحليل أو اسم المعمل'); return; }
+  if (!isApproved()){ showGate(); toast('الشكاوى للأعضاء الموافق عليهم'); return; }
   const rec = {
     createdAt: new Date().toISOString(),
-    test, price: Number($('#cPrice').value.replace(/[^\d]/g, '')) || 0,
-    lab, note: $('#cNote').value.trim(), from: $('#cFrom').value.trim(),
-    image: photoData ? 'pending' : ''
+    test: test, price: Number($('#cPrice').value.replace(/[^\d]/g, '')) || 0,
+    lab: lab, note: $('#cNote').value.trim(), from: $('#cFrom').value.trim(),
+    image: photoData || ''
   };
   const btn = $('#cSend');
   btn.disabled = true; btn.textContent = 'جارٍ الإرسال…';
-  let ok = false;
-  if (BACKEND.dbUrl){
-    try {
-      let token = sessionStorage.getItem('pricelist.anon');
-      if (!token && BACKEND.apiKey){
-        const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + BACKEND.apiKey,
-          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
-        if (r.ok) token = (await r.json()).idToken;
-      }
-      const res = await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/complaints.json?auth=' + encodeURIComponent(token || ''), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec)
-      });
-      ok = res.ok;
-    } catch (e) { ok = false; }
+  let ok = false, why = '';
+  if (CONNECTED){
+    const r = await dbFetch('/complaints.json', { method: 'POST', body: rec }, LAB_AUTH_KEY);
+    ok = r.ok;
+    if (!ok){
+      why = r.offline ? 'مفيش نت — الشكوى ما اتبعتتش، جرّب تاني'
+        : (r.status === 401 || r.status === 403) ? 'الجلسة انتهت — سجّل دخول تاني'
+        : r.status === 400 ? 'الشكوى كبيرة أوي — جرّب صورة أصغر'
+        : 'الشكوى ما اتبعتتش (' + r.status + ') — جرّب تاني';
+    }
   } else {
     const list = readComplaints(); list.unshift(rec);
-    try { localStorage.setItem(COMPLAINTS_KEY, JSON.stringify(list)); } catch (e) {}
+    writeComplaints(list);
     ok = true;
   }
   btn.disabled = false; btn.textContent = 'إرسال الشكوى';
-  if (!ok){ toast('مفيش نت — الشكوى ما اتبعتتش، جرّب تاني'); return; }
+  if (!ok){ toast(why); return; }
+  /* شاشة «وصلت» بتظهر بعد ما السيرفر يقبل الشكوى بس */
   $('#complaintForm').hidden = true;
   $('#complaintDone').hidden = false;
   $('#photoPrev').hidden = true; $('#photoEmpty').hidden = false;
-  ['cTest','cPrice','cLab','cNote','cFrom'].forEach(id => { $('#' + id).value = ''; });
+  ['cTest','cPrice','cLab','cNote','cFrom'].forEach(id => { const x = $('#' + id); if (x) x.value = ''; });
   photoData = null;
 }
 function readComplaints(){
   try { return JSON.parse(localStorage.getItem(COMPLAINTS_KEY) || '[]'); } catch (e) { return []; }
 }
+function writeComplaints(list){ try { localStorage.setItem(COMPLAINTS_KEY, JSON.stringify(list || [])); } catch (e) {} }
+
 async function loadComplaints(){
   let list = [];
-  if (BACKEND.dbUrl){
-    const token = sessionStorage.getItem('pricelist.token');
-    try {
-      const res = await fetch(BACKEND.dbUrl.replace(/\/$/, '') + '/complaints.json?auth=' + encodeURIComponent(token || ''));
-      if (res.ok){
-        const obj = await res.json() || {};
-        list = Object.entries(obj).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      }
-    } catch (e) {}
+  if (CONNECTED && adminSession()){
+    const o = await dbJson('/complaints.json', null, ADMIN_AUTH_KEY);
+    if (o && typeof o === 'object'){
+      list = Object.keys(o).map(id => Object.assign({ id: id }, o[id]))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      writeComplaints(list);
+    } else {
+      list = readComplaints();
+    }
   } else {
     list = readComplaints();
-    if (!list.length && new URLSearchParams(location.search).get('demo')) list = DEMO_COMPLAINTS;
   }
   const box = $('#complaintsList');
+  if (!box) return;
   box.innerHTML = '';
   if (!list.length){
     box.appendChild(el('div', 'cempty', 'مفيش شكاوى لسه. أي شكوى من الزملاء هتظهر هنا.'));
-    $('#cCount').hidden = true;
+    if ($('#cCount')) $('#cCount').hidden = true;
     return;
   }
-  $('#cCount').hidden = false; $('#cCount').textContent = String(list.length);
+  if ($('#cCount')){ $('#cCount').hidden = false; $('#cCount').textContent = String(list.length); }
   list.forEach(c => box.appendChild(complaintCard(c)));
 }
 function complaintCard(c){
   const card = el('div', 'ccard');
-  if (c.image && c.image.startsWith && c.image.startsWith('data:')){
-    const img = el('img', 'cthumb'); img.src = c.image; card.appendChild(img);
+  if (c.image && String(c.image).indexOf('data:') === 0){
+    const img = el('img', 'cthumb'); img.src = c.image; img.alt = '';
+    card.appendChild(img);
   } else {
     const ph = el('div', 'cthumb ph');
     ph.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 3l-1.5 2H4a2 2 0 00-2 2v11a2 2 0 002 2h16a2 2 0 002-2V7a2 2 0 00-2-2h-3.5L15 3H9zm3 5a5 5 0 110 10 5 5 0 010-10z"/></svg>';
@@ -945,19 +1046,15 @@ function complaintCard(c){
   const body = el('div', 'cbody');
   body.appendChild(el('div', 'ctest', c.test || 'شكوى سعر'));
   const m = el('div', 'cmeta');
-  m.textContent = [c.lab, c.from, fmtDate((c.createdAt || '').slice(0, 10))].filter(Boolean).join(' · ');
+  m.textContent = [c.lab, c.from, fmtDate(String(c.createdAt || '').slice(0, 10))].filter(Boolean).join(' · ');
   body.appendChild(m);
+  if (c.note) body.appendChild(el('div', 'cmeta', c.note));
   card.appendChild(body);
   const p = el('div', 'cprice', c.price ? c.price + ' ج.م' : '');
   card.appendChild(p);
   return card;
 }
-const DEMO_COMPLAINTS = [
-  { test: 'صورة دم كاملة', lab: 'معمل الشفاء', price: 80, from: 'م. سامي', createdAt: '2026-12-26T18:20:00' },
-  { test: 'فيتامين د', lab: 'معمل الأمل', price: 300, from: 'د. هدى', createdAt: '2026-12-25T11:05:00' },
-  { test: 'وظائف كبد', lab: 'معمل النور', price: 90, from: '', createdAt: '2026-12-24T09:40:00' }
-];
-
+const DEMO_COMPLAINTS = [];
 /* ---------- ربط ---------- */
 function init(){
   $('#q').addEventListener('input', paint);
@@ -968,22 +1065,27 @@ function init(){
   $('#aq').addEventListener('input', paintAdmin);
   $('#saveBtn').addEventListener('click', save);
   $('#loginBtn').addEventListener('click', async () => {
+    const email = ((($('#email') && $('#email').value.trim()) || BACKEND.adminEmail) + '').toLowerCase();
     const p = $('#pass').value;
-    if (BACKEND.dbUrl && BACKEND.apiKey){
-      const email = $('#email') ? $('#email').value.trim() : '';
-      const token = await firebaseLogin(email, p);
-      if (token){
-        sessionStorage.setItem('pricelist.auth', '1');
-        sessionStorage.setItem('pricelist.token', token);
-        $('#adminLock').hidden = true; $('#adminPanel').hidden = false;
-        paintAdmin();
-      } else {
-        $('#lockMsg').hidden = false; $('#lockMsg').textContent = 'البريد أو الباسورد غلط';
-      }
-      return;
+    const msg = $('#lockMsg');
+    msg.hidden = false;
+    if (!CONNECTED){ msg.textContent = 'لوحة التحكم محتاجة اتصال بالسيرفر'; return; }
+    if (!p){ msg.textContent = 'اكتب الباسورد'; return; }
+    msg.textContent = 'جارٍ الدخول…';
+    $('#loginBtn').disabled = true;
+    const v = await fbSignIn(email, p);
+    $('#loginBtn').disabled = false;
+    if (v && String(v.email || '').toLowerCase() === String(BACKEND.adminEmail).toLowerCase()){
+      authWrite(ADMIN_AUTH_KEY, v);
+      $('#pass').value = '';
+      msg.hidden = true;
+      $('#adminLock').hidden = true;
+      $('#adminPanel').hidden = false;
+      paintNotif(); paintAdmin(); loadComplaints(); loadLabs(); paintAdminDir();
+    } else {
+      authWrite(ADMIN_AUTH_KEY, null);
+      msg.textContent = 'البريد أو الباسورد غلط';
     }
-    $('#lockMsg').hidden = false;
-    $('#lockMsg').textContent = 'لوحة التحكم هتتفعّل بعد ربط السيرفر';
   });
   $('#pass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginBtn').click(); });
 
@@ -1063,8 +1165,8 @@ function renderTiles(){
   const box = $('#tiles');
   if (!box) return;
   box.innerHTML = '';
-  const g = gSession();
-  const mine = g ? Object.values(readDir()).find(l => l.uid === g.email || l.email === g.email) : null;
+  const g = session();
+  const mine = g ? myLab() : null;
   const nb = notifCount();
   const tiles = [
     { id:'prices',    title:'قائمة الأسعار', sub:`${CATALOG.tests.length} تحليل بأسعارهم`, icon:'tag',      c:'#0e6ba8', bg:'#e8f2fa' },
@@ -1075,8 +1177,8 @@ function renderTiles(){
     { id:'account',   title: mine ? (mine.name || 'معملي') : (g ? 'حسابي' : 'تسجيل الدخول'),
       sub: !CONNECTED ? 'هيتفعّل قريب'
            : mine ? (mine.status === 'approved' ? 'معملك ظاهر في الدليل' : 'طلبك تحت المراجعة')
-           : (g ? g.email : 'بحساب جوجل'),
-      icon:'user', c:'#0b2b45', bg:'#e9eef4', google: !g },
+           : (g ? g.email : 'بحساب المعمل'),
+      icon:'user', c:'#0b2b45', bg:'#e9eef4' },
     { id:'admin',     title:'مدير النظام',   sub: !CONNECTED ? 'هيتفعّل قريب' : nb ? (nb === 1 ? 'عنصر جديد محتاج مراجعتك' : `${nb} عناصر جديدة محتاجة مراجعتك`) : 'الإشعارات والموافقات والأسعار',
       icon:'shield', c:'#123f5f', bg:'#e6eef5', badge: nb },
     { id:'about',     title:'حول البرنامج',  sub:'عن الرابطة وبيانات التواصل',             icon:'info',     c:'#5d7a92', bg:'#eef3f7' }
@@ -1131,56 +1233,81 @@ function openList(m){
 }
 
 /* ================= دليل المعامل ================= */
+/* ================= دليل المعامل ================= */
+/* الدليل = المعامل اللي الإدارة وافقت عليها، مخزّنة في /labs على السيرفر.
+   الكاش المحلي للعرض السريع وللإشعارات بس. */
 const DIR_KEY = 'pricelist.dir.v1';
-const GSESSION_KEY = 'pricelist.google';
-const GOOGLE = { clientId: '' };   // فاضي = وضع تجريبي (دخول جوجل وهمي للعرض بس)
 let DIR = null;
 let labFormCtx = null;   // { mode:'add'|'edit', id }
-
-const DEMO_DIR = [
-  { id:'معمل-الشفاء', name:'معمل الشفاء', manager:'د. هشام عبد العال', address:'شارع الجمهورية، أمام مسجد النور — أبو حمص', phone:'01001234567', email:'shifa@lab.com', status:'approved' },
-  { id:'معمل-الامل', name:'معمل الأمل', manager:'د. سامي فؤاد', address:'ميدان الساعة، الدور الثاني — أبو حمص', phone:'01112223344', email:'amal@lab.com', status:'approved' },
-  { id:'معمل-النيل', name:'معمل النيل', manager:'د. منى سعيد', address:'طريق المحطة، بجوار الصيدلية الكبرى — أبو حمص', phone:'01223334455', email:'nile@lab.com', status:'approved' },
-  { id:'معمل-الحياة', name:'معمل الحياة', manager:'د. كريم منصور', address:'شارع الترعة، أبو حمص', phone:'01555667788', email:'hayah@lab.com', status:'pending' }
-];
+let dirLoading = false;
 
 function readDir(){
   if (DIR) return DIR;
   try { DIR = JSON.parse(localStorage.getItem(DIR_KEY) || '{}'); } catch (e) { DIR = {}; }
-  if (!Object.keys(DIR).length && new URLSearchParams(location.search).get('demo')){
-    DEMO_DIR.forEach(d => { DIR[d.id] = Object.assign({ createdAt: new Date().toISOString() }, d); });
-    writeDir();
-  }
   return DIR;
 }
 function writeDir(){ try { localStorage.setItem(DIR_KEY, JSON.stringify(DIR || {})); } catch (e) {} }
-function dirKey(name){ return norm(name).replace(/\s+/g, '-') || ('lab-' + Date.now()); }
-function gSession(){ try { return JSON.parse(localStorage.getItem(GSESSION_KEY) || 'null'); } catch (e) { return null; } }
-function setGSession(v){ if (v) localStorage.setItem(GSESSION_KEY, JSON.stringify(v)); else localStorage.removeItem(GSESSION_KEY); }
 
-function signInGoogle(){
-  if (!GOOGLE.clientId){
-    toast('تسجيل الدخول بحساب جوجل هيتفعّل قريب');
-    return;
+async function loadDir(force){
+  if (!CONNECTED) return readDir();
+  if (dirLoading && !force) return readDir();
+  dirLoading = true;
+  const o = await dbJson('/labs.json?orderBy=' + dbQuery('status') + '&equalTo=' + dbQuery('approved'));
+  dirLoading = false;
+  if (o && typeof o === 'object'){
+    const map = {};
+    Object.keys(o).forEach(id => { map[id] = Object.assign({ id: id }, o[id]); });
+    DIR = map; writeDir();
   }
-  toast('الدخول بحساب جوجل هيتفعّل بعد ربط فايربيز');
+  return readDir();
+}
+
+/* الدخول/التسجيل جوه صفحة «أضف معملك» */
+function labAuthCard(b){
+  const card = el('div', 'card');
+  card.appendChild(el('p', 'intro', 'عشان تضيف معملك في الدليل، دخّل بحساب المعمل (نفس الحساب اللي بتبعت بيه الشكاوى). بريدك مش بيظهر في الدليل.'));
+  card.appendChild(el('label', '', 'بريد المعمل'));
+  const em = document.createElement('input');
+  em.id = 'gEmail'; em.type = 'email'; em.dir = 'ltr'; em.autocomplete = 'username';
+  card.appendChild(em);
+  card.appendChild(el('label', '', 'الباسورد'));
+  const pw = document.createElement('input');
+  pw.id = 'gPass'; pw.type = 'password'; pw.autocomplete = 'current-password';
+  card.appendChild(pw);
+  const msg = el('div', 'lock-msg'); msg.hidden = true;
+  card.appendChild(msg);
+  const row = el('div', 'rxbtns');
+  const login = el('button', 'primary', 'دخول');
+  login.addEventListener('click', async () => {
+    const email = em.value.trim().toLowerCase();
+    if (!email || !pw.value){ msg.hidden = false; msg.textContent = 'اكتب البريد والباسورد'; return; }
+    msg.hidden = false; msg.textContent = 'جارٍ الدخول…';
+    const v = await fbSignIn(email, pw.value);
+    if (!v){ msg.textContent = 'البريد أو الباسورد غلط'; return; }
+    authWrite(LAB_AUTH_KEY, v);
+    const lab = await dbJson('/labs/' + v.uid + '.json', null, LAB_AUTH_KEY) || {};
+    if (lab && lab.name){ const c = readLabs(); c[v.uid] = Object.assign({ id: v.uid }, lab); writeLabs(c); }
+    setSession({ uid: v.uid, name: lab.name || '', email: email, status: lab.status || 'pending' });
+    renderLabForm(); renderTiles();
+  });
+  row.appendChild(login);
+  const signup = el('button', 'ghost', 'حساب جديد');
+  signup.addEventListener('click', () => {
+    closeAddLab();
+    location.hash = '#/complaint';
+    setTimeout(() => { const t = $('#tabSignup'); if (t) t.click(); }, 60);
+  });
+  row.appendChild(signup);
+  card.appendChild(row);
+  b.appendChild(card);
 }
 
 function openAddLab(id){
-  if (!CONNECTED){
-    $('#addLab').hidden = false;
-    document.body.style.overflow = 'hidden';
-    $('#fabRx').hidden = true;
-    const body = $('#addLabBody');
-    if (body){ body.innerHTML = ''; body.appendChild(soonPanel('تسجيل المعامل هيتفعّل قريب', 'هتقدر تضيف معملك وتظهر في دليل المعامل أول ما الخدمة تتفعّل.', 'قريبًا')); }
-    window.scrollTo({ top: 0 });
-    return;
-  }
-  labFormCtx = id ? { mode: 'edit', id } : { mode: 'add' };
   $('#addLab').hidden = false;
   document.body.style.overflow = 'hidden';
   $('#fabRx').hidden = true;
-  $('#addLabTitle').textContent = id ? 'تعديل بيانات المعمل' : 'أضف معملك';
+  labFormCtx = id ? { mode: 'edit', id: id } : { mode: 'add' };
+  $('#addLabTitle').textContent = id ? 'بيانات معملي' : 'أضف معملك';
   if (location.hash !== '#/addlab') history.replaceState(null, '', '#/addlab');
   renderLabForm();
   window.scrollTo({ top: 0 });
@@ -1195,26 +1322,11 @@ function closeAddLab(){
 function renderLabForm(){
   const b = $('#addLabBody');
   b.innerHTML = '';
-  const g = gSession();
-  const editing = labFormCtx && labFormCtx.mode === 'edit';
-  const entry = editing ? (readDir()[labFormCtx.id] || {}) : {};
-
-  if (!g){
-    const card = el('div', 'card');
-    card.appendChild(el('p', 'intro', 'عشان تضيف معملك في الدليل، سجّل دخول بحساب جوجل. الدخول بيستخدم اسمك وبريدك بس، ومش بننشر بريدك في الدليل.'));
-    const btn = el('button', 'gbtn');
-    btn.innerHTML = '<svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.4 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.2h12.6c-.3 2.1-1.6 5.2-4.6 7.3l7.5 5.8c4.4-4.1 6.6-10 6.6-17.2z"/><path fill="#FBBC05" d="M10.3 28.7A14.6 14.6 0 019.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 000 24c0 3.9.9 7.5 2.5 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.8l-7.5-5.8c-2 1.4-4.7 2.4-8.1 2.4-6.4 0-11.8-3.9-13.7-9.5l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>';
-    btn.appendChild(document.createTextNode('الدخول بحساب جوجل'));
-    btn.addEventListener('click', signInGoogle);
-    card.appendChild(btn);
-    b.appendChild(card);
-    return;
-  }
-
+  const s = session();
+  if (!s){ labAuthCard(b); return; }
+  const lab = myLab() || {};
   const card = el('div', 'card');
-  const hi = el('p', 'intro', 'داخل بحساب: ' + g.email + (editing ? '' : ' — اكتب بيانات المعمل زي ما تحب تظهر في الدليل.'));
-  card.appendChild(hi);
-
+  card.appendChild(el('p', 'intro', 'داخل بحساب: ' + (s.email || '') + ' — ' + statusText(myStatus())));
   const mk = (label, id, val, ph) => {
     card.appendChild(el('label', '', label));
     const i = document.createElement('input');
@@ -1223,92 +1335,96 @@ function renderLabForm(){
     card.appendChild(i);
     return i;
   };
-  mk('اسم المعمل', 'fName', entry.name, 'معمل …');
-  mk('مدير المعمل', 'fManager', entry.manager, 'د. …');
-  mk('عنوان المعمل', 'fAddress', entry.address, 'الشارع / علامة مميزة');
-  mk('رقم التواصل', 'fPhone', entry.phone, '01xxxxxxxxx');
+  mk('اسم المعمل', 'fName', lab.name, 'معمل …');
+  mk('مدير المعمل', 'fManager', lab.manager, 'د. …');
+  mk('عنوان المعمل', 'fAddress', lab.address, 'الشارع / علامة مميزة');
+  mk('رقم التواصل', 'fPhone', lab.phone, '01xxxxxxxxx');
 
   const msg = el('div', 'lock-msg');
   msg.hidden = true;
   card.appendChild(msg);
-
-  const save = el('button', 'primary', editing ? 'حفظ التعديلات' : 'إرسال طلب الانضمام');
+  const save = el('button', 'primary', lab.status === 'approved' ? 'حفظ التعديلات' : 'إرسال طلب الانضمام');
   save.addEventListener('click', () => saveLab(msg));
   card.appendChild(save);
+  const out = el('button', 'linkbtn', 'خروج من الحساب');
+  out.addEventListener('click', () => { setSession(null); renderLabForm(); renderTiles(); });
+  card.appendChild(out);
   b.appendChild(card);
 }
 
-function saveLab(msg){
+async function saveLab(msg){
   const name = $('#fName').value.trim();
   const manager = $('#fManager').value.trim();
   const address = $('#fAddress').value.trim();
   const phone = $('#fPhone').value.replace(/[^\d+]/g, '');
+  const s = session();
   msg.hidden = false;
+  if (!s){ msg.textContent = 'سجّل دخول الأول'; return; }
   if (!name || !manager || !address || phone.length < 8){
     msg.textContent = 'اكمل البيانات: اسم المعمل، المدير، العنوان، ورقم تواصل صحيح';
     return;
   }
-  const dir = readDir();
-  const key = labFormCtx.mode === 'edit' ? labFormCtx.id : dirKey(name);
-  const clash = Object.entries(dir).find(([id, l]) => id !== key &&
-    (id === dirKey(name) || (phone && String(l.phone || '').replace(/[^\d+]/g, '') === phone)));
-  if (clash){
-    msg.textContent = 'المعمل ده مضاف بالفعل في الدليل — لو البيانات غلط كلّم الإدارة تعدّلها';
+  if (!CONNECTED){ msg.textContent = 'الحفظ محتاج اتصال بالسيرفر'; return; }
+  const now = new Date().toISOString();
+  const prev = myLab() || {};
+  const status = prev.status === 'approved' ? 'approved' : 'pending';
+  const rec = { name: name, manager: manager, address: address, phone: phone, status: status,
+                createdAt: prev.createdAt || now, updatedAt: now };
+  msg.textContent = 'جارٍ الحفظ…';
+  const r = await dbFetch('/labs/' + s.uid + '.json', { method: 'PUT', body: rec }, LAB_AUTH_KEY);
+  if (!r.ok){
+    msg.textContent = r.offline ? 'مفيش نت — البيانات ما اتحفظتش، جرّب تاني' : 'السيرفر رفض الحفظ (' + r.status + ')';
     return;
   }
-  const g = gSession() || {};
-  const prev = dir[key] || {};
-  dir[key] = Object.assign({}, prev, {
-    id: key, name, manager, address, phone,
-    email: prev.email || g.email || '',
-    uid: prev.uid || g.email || '',
-    status: prev.status === 'approved' && labFormCtx.mode === 'edit' ? 'approved' : 'pending',
-    createdAt: prev.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  });
-  writeDir();
-  renderTiles();
-  renderLabForm();
-  const b = $('#addLabBody');
-  b.innerHTML = '';
+  await dbFetch('/labEmails/' + s.uid + '.json', { method: 'PUT', body: JSON.stringify(s.email || '') }, LAB_AUTH_KEY);
+  const c = readLabs(); c[s.uid] = Object.assign({ id: s.uid, email: s.email }, rec); writeLabs(c);
+  s.name = name; s.status = status; setSession(s);
+  DIR = null; try { localStorage.removeItem(DIR_KEY); } catch (e) {}
+  const b2 = $('#addLabBody'); b2.innerHTML = '';
   const box = el('div', 'pendbox');
   box.innerHTML = '<div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 5v6h-2V7h2zm0 8v2h-2v-2h2z"/></svg></div>';
-  box.appendChild(el('h3', '', 'تم إرسال طلبك'));
-  box.appendChild(el('p', '', 'سيتم مراجعة بياناتك والموافقة على طلب الانضمام. هيظهر معملك في الدليل بعد الموافقة، وهتلاقي إشعار هنا أول ما تفتح الموقع.'));
+  box.appendChild(el('h3', '', status === 'approved' ? 'تم الحفظ' : 'تم إرسال طلبك'));
+  box.appendChild(el('p', '', status === 'approved'
+    ? 'بيانات معملك اتحدّثت في الدليل.'
+    : 'سيتم مراجعة بياناتك والموافقة على طلب الانضمام. هيظهر معملك في الدليل بعد الموافقة.'));
   const back = el('button', 'primary');
   back.style.marginTop = '16px';
   back.textContent = 'تمام';
-  back.addEventListener('click', () => { closeAddLab(); setMode('labs'); });
+  back.addEventListener('click', () => { closeAddLab(); openList('labs'); });
   box.appendChild(back);
-  b.appendChild(box);
+  b2.appendChild(box);
+  renderTiles();
 }
 
-/* عرض الدليل */
-function paintDir(){
+/* عرض الدليل للزوار */
+async function paintDir(){
   if (!CONNECTED){ dirSoon(); return; }
-  const dir = readDir();
-  const g = gSession();
-  const mine = g ? Object.values(dir).filter(l => l.uid === g.email || l.email === g.email) : [];
-  const approved = Object.values(dir).filter(l => l.status === 'approved')
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'ar'));
-
   const box = $('#list');
   box.innerHTML = '';
-  $('#empty').hidden = true;
-  $('#count').textContent = `${approved.length} معمل`;
+  const loading = el('div', 'dirstatus', 'بنحمّل دليل المعامل…');
+  box.appendChild(loading);
+  const dir = await loadDir();
+  box.innerHTML = '';
+  const s = session();
+  const mine = s ? dir[s.uid] : null;
+  const approved = Object.keys(dir).map(k => dir[k]).filter(l => l.status === 'approved')
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+
+  $('#count').textContent = approved.length + ' معمل';
   $('#updated').textContent = '';
   $('#upd2').textContent = fmtDate(CATALOG.updated);
+  $('#empty').hidden = true;
 
   const bar = el('div', 'dirbar');
-  bar.appendChild(el('span', 'muted', g ? ('داخل بحساب: ' + g.email) : 'الإضافة محتاجة دخول بحساب جوجل'));
-  const add = el('button', 'primary', mine.length ? 'بيانات معملي' : 'أضف معملك');
-  add.addEventListener('click', () => openAddLab(mine.length ? mine[0].id : null));
+  bar.appendChild(el('span', 'muted', s ? ('داخل بحساب: ' + (s.email || '')) : 'الإضافة محتاجة حساب معمل'));
+  const add = el('button', 'primary', mine ? 'بيانات معملي' : 'أضف معملك');
+  add.addEventListener('click', () => openAddLab(s ? s.uid : null));
   bar.appendChild(add);
   box.appendChild(bar);
 
-  if (mine.length && mine[0].status !== 'approved'){
+  if (mine && mine.status !== 'approved'){
     const st = el('div', 'dirstatus');
-    st.textContent = mine[0].status === 'pending'
+    st.textContent = mine.status === 'pending'
       ? 'طلب انضمام معملك لسه تحت المراجعة — هيظهر في الدليل بعد موافقة الإدارة.'
       : 'طلب انضمام معملك اترفض. تقدر تعدّل بياناتك وتبعته تاني.';
     box.appendChild(st);
@@ -1320,54 +1436,60 @@ function paintDir(){
     box.appendChild(e);
     return;
   }
+  approved.forEach(l => box.appendChild(labCardPublic(l)));
+}
 
-  approved.forEach(l => {
-    const c = el('div', 'labcard');
-    c.appendChild(el('h3', '', l.name));
-    c.appendChild(el('p', 'mgr', l.manager || ''));
-    if (l.address){
-      const a = el('p', 'addr');
-      a.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>';
-      a.appendChild(document.createTextNode(l.address));
-      c.appendChild(a);
-    }
-    const acts = el('div', 'acts');
-    if (l.phone){
-      const call = el('a');
-      call.href = 'tel:' + l.phone;
-      call.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.2 2.4 3.2 4.4 5.6 5.6l1.9-1.9c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V19c0 .6-.4 1-1 1C10.6 20 4 13.4 4 5.4c0-.6.4-1 1-1h3.1c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-1.9 1.9z"/></svg>';
-      call.appendChild(document.createTextNode(l.phone));
-      acts.appendChild(call);
-      const wa = el('a', 'wa');
-      wa.href = 'https://wa.me/' + ('2' + l.phone.replace(/^0/, ''));
-      wa.target = '_blank';
-      wa.rel = 'noopener';
-      wa.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 016.6 12.5l-.3.4.7 2.6-2.7-.7-.4.2A8 8 0 1112 4z"/></svg>';
-      wa.appendChild(document.createTextNode('واتساب'));
-      acts.appendChild(wa);
-    }
-    c.appendChild(acts);
-    box.appendChild(c);
-  });
+function labCardPublic(l){
+  const c = el('div', 'labcard');
+  c.appendChild(el('h3', '', l.name || ''));
+  c.appendChild(el('p', 'mgr', l.manager || ''));
+  if (l.address){
+    const a = el('p', 'addr');
+    a.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5.3 7 13 7 13s7-7.7 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg>';
+    a.appendChild(document.createTextNode(l.address));
+    c.appendChild(a);
+  }
+  const acts = el('div', 'acts');
+  if (l.phone){
+    const call = el('a');
+    call.href = 'tel:' + l.phone;
+    call.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.2 2.4 3.2 4.4 5.6 5.6l1.9-1.9c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V19c0 .6-.4 1-1 1C10.6 20 4 13.4 4 5.4c0-.6.4-1 1-1h3.1c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-1.9 1.9z"/></svg>';
+    call.appendChild(document.createTextNode(l.phone));
+    acts.appendChild(call);
+    const wa = el('a', 'wa');
+    wa.href = 'https://wa.me/' + ('2' + l.phone.replace(/^0/, ''));
+    wa.target = '_blank';
+    wa.rel = 'noopener';
+    wa.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 016.6 12.5l-.3.4.7 2.6-2.7-.7-.4.2A8 8 0 1112 4z"/></svg>';
+    wa.appendChild(document.createTextNode('واتساب'));
+    acts.appendChild(wa);
+  }
+  c.appendChild(acts);
+  return c;
 }
 
 /* إدارة الدليل من لوحة التحكم */
-function paintAdminDir(){
+async function paintAdminDir(){
   const box = $('#dirList');
   if (!box) return;
-  box.innerHTML = '';
-  const dir = readDir();
-  const list = Object.values(dir).sort((a, b) => {
+  if (!adminSession()) return;
+  const o = await dbJson('/labs.json', null, ADMIN_AUTH_KEY);
+  const list = o && typeof o === 'object'
+    ? Object.keys(o).map(id => Object.assign({ id: id }, o[id]))
+    : Object.keys(readLabs()).map(id => readLabs()[id]);
+  list.sort((a, b) => {
     const rank = { pending: 0, approved: 1, rejected: 2 };
-    return (rank[a.status] - rank[b.status]) || String(a.name).localeCompare(String(b.name), 'ar');
+    return ((rank[a.status] === undefined ? 3 : rank[a.status]) - (rank[b.status] === undefined ? 3 : rank[b.status]))
+      || String(a.name || '').localeCompare(String(b.name || ''), 'ar');
   });
-  $('#dirCount').textContent = list.length ? String(list.length) : '';
+  if ($('#dirCount')) $('#dirCount').textContent = list.length ? String(list.length) : '';
+  box.innerHTML = '';
   if (!list.length){ box.appendChild(el('div', 'sub-empty', 'مفيش معامل في الدليل لحد الآن.')); return; }
   list.forEach(l => {
     const c = el('div', 'labcard');
     const h = el('h3');
-    h.appendChild(document.createTextNode(l.name));
-    h.appendChild(el('span', 'st ' + l.status, l.status === 'pending' ? 'منتظر' : l.status === 'approved' ? 'موافق عليه' : 'مرفوض'));
+    h.appendChild(document.createTextNode(l.name || ''));
+    h.appendChild(el('span', 'st ' + (l.status || 'pending'), statusText(l.status)));
     c.appendChild(h);
     c.appendChild(el('p', 'mgr', l.manager || ''));
     c.appendChild(el('p', 'addr', (l.address || '') + (l.phone ? ' · ' + l.phone : '')));
@@ -1382,13 +1504,10 @@ function paintAdminDir(){
       no.addEventListener('click', () => setDirStatus(l.id, 'rejected'));
       acts.appendChild(no);
     }
-    const ed = el('button', '', 'تعديل');
-    ed.addEventListener('click', () => openAddLab(l.id));
-    acts.appendChild(ed);
     const del = el('button', '', 'حذف');
     del.addEventListener('click', () => {
-      if (!confirm('تحذف «' + l.name + '» من الدليل؟')) return;
-      delete readDir()[l.id]; writeDir(); paintAdminDir(); paint();
+      if (!confirm('تحذف «' + (l.name || '') + '» من الدليل؟')) return;
+      deleteLab(l.id);
     });
     acts.appendChild(del);
     c.appendChild(acts);
@@ -1396,32 +1515,39 @@ function paintAdminDir(){
   });
 }
 
-function setDirStatus(id, status){
-  const dir = readDir();
-  if (!dir[id]) return;
-  dir[id].status = status;
-  dir[id].decidedAt = new Date().toISOString();
-  writeDir();
-  paintAdminDir();
-  paint();
+async function setDirStatus(id, status){
+  if (CONNECTED){
+    const r = await dbFetch('/labs/' + id + '/status.json', { method: 'PUT', body: JSON.stringify(status) }, ADMIN_AUTH_KEY);
+    if (!r.ok){ toast('مفيش نت — ما اتحفظش'); return; }
+  }
+  const c = readLabs(); if (c[id]) { c[id].status = status; writeLabs(c); }
+  const d = readDir(); if (d[id]) { d[id].status = status; writeDir(); }
+  paintAdminDir(); loadLabs(); renderTiles();
+  toast(status === 'approved' ? 'تمت الموافقة' : 'تم الرفض');
+}
+
+async function deleteLab(id){
+  if (CONNECTED){
+    const r = await dbFetch('/labs/' + id + '.json', { method: 'DELETE' }, ADMIN_AUTH_KEY);
+    if (!r.ok){ toast('مفيش نت — ما اتحذفش'); return; }
+  }
+  const c = readLabs(); delete c[id]; writeLabs(c);
+  const d = readDir(); delete d[id]; writeDir();
+  paintAdminDir(); loadLabs(); paint(); renderTiles();
 }
 
 /* إشعار للمعمل لما يفتح الموقع */
-function checkLabNotice(){
-  const g = gSession();
-  if (!g) return;
-  const dir = readDir();
-  const mine = Object.values(dir).find(l => l.uid === g.email || l.email === g.email);
-  if (!mine || mine.status === 'pending') return;
+async function checkLabNotice(){
+  if (!session()) return;
+  await refreshMyLab();
+  const mine = myLab();
+  if (!mine) return;
   const seen = localStorage.getItem('pricelist.dirseen');
   if (seen === mine.status) return;
   localStorage.setItem('pricelist.dirseen', mine.status);
-  toast(mine.status === 'approved'
-    ? 'تمت الموافقة على معملك — بقى ظاهر في دليل المعامل'
-    : 'طلب انضمام معملك اترفض — تقدر تعدّل البيانات وتبعته تاني');
+  if (mine.status === 'approved') toast('تمت الموافقة على معملك — بقى ظاهر في دليل المعامل');
+  else if (mine.status === 'rejected') toast('طلب انضمام معملك اترفض — تقدر تعدّل البيانات وتبعته تاني');
 }
-
-/* ================= قارئ الروشتة (صورة → أسماء تحاليل) ================= */
 const RX = { endpoint: '' };   // لينك Worker قراءة الروشتة — فاضي = وضع تجريبي
 const RX_KEY = 'pricelist.rx.v1';
 let rxItems = [], rxMiss = [], rxPhoto = '', rxBusy = false, rxManual = false;
