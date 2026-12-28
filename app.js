@@ -1587,8 +1587,8 @@ const RX_ALIAS = {
   hbs: 'hbs', hbsag: 'hbs', hbsab: 'hbs',
   hba1c: 'hba1c',
   t3: 't3', t4: 't4', ft3: 'ft3', ft4: 'ft4',
-  toxo: 'toxo', toxop: 'toxo', toxpl: 'toxo', toxplasm: 'toxo', toxplasma: 'toxo',
-  toxoplasma: 'toxo', toxoplasmosis: 'toxo',
+  tox: 'toxo', toxo: 'toxo', toxop: 'toxo', toxopl: 'toxo', toxopla: 'toxo', toxoplasm: 'toxo',
+  toxpl: 'toxo', toxpla: 'toxo', toxplasm: 'toxo', toxplasma: 'toxo', toxoplasma: 'toxo', toxoplasmosis: 'toxo',
   bg: 'bloodgroup', abo: 'bloodgroup', rh: 'bloodgroup',
   widal: 'widal'
 };
@@ -1912,9 +1912,10 @@ function rxMatch(name){
     if (fam === 'toxo'){
       // توكسوبلازما: بنمشي على اللي مكتوب في الروشتة. «Toxplasm» لوحدها من غير فئة
       // = IgM (زي روشتة أحمد)، و«IgG» بتتحول لـIgG، ولو مكتوب الاتنين بنسأل.
-      const igg = toks.includes('igg'), igm = toks.includes('igm');
-      if (igg && igm) return { ask: ['toxo_igg', 'toxo_igm'].map(f => CATALOG.tests.find(t => t.code === RX_FAMILIES[f][0])).filter(Boolean), alias: true };
-      const one = RX_FAMILIES[igg ? 'toxo_igg' : 'toxo_igm'][0];
+      // «IgG/M» أو «IgM/IgG» = القارئ بيخمّن الفئة، مش مكتوبة — بنرجع للي أحمد قاله: IgM.
+      const igmTok = toks.includes('igm') || toks.includes('m');
+      const iggTok = toks.includes('igg') || toks.includes('iggm');
+      const one = RX_FAMILIES[iggTok && !igmTok ? 'toxo_igg' : 'toxo_igm'][0];
       const t = CATALOG.tests.find(x => x.code === one);
       if (t) return { t: t, exact: false, alias: true };
     }
