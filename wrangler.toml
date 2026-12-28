@@ -1,0 +1,7 @@
+# نشر قارئ الروشتة على Cloudflare Workers
+name = "nile-rx"
+main = "rx-worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOW_ORIGIN = "https://nagi-st.github.io"
