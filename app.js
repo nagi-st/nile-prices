@@ -1120,7 +1120,10 @@ function complaintCard(c){
 }
 const DEMO_COMPLAINTS = [];
 /* ---------- ربط ---------- */
+let inited = false;
 function init(){
+  if (inited) return;   // الدالة بتتنادى مرتين (سطر init() تحت + DOMContentLoaded) — الأحداث كانت بتتربط مرتين
+  inited = true;
   $('#q').addEventListener('input', paint);
   $('#clearBtn').addEventListener('click', () => { $('#q').value = ''; paint(); $('#q').focus(); });
   $('#sheetBg').addEventListener('click', closeSheet);
