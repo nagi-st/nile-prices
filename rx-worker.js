@@ -37,6 +37,13 @@ const PROMPT = [
 export default {
   async fetch(req, env){
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
+    const u = new URL(req.url);
+    if (req.method === 'GET' && u.pathname === '/models'){
+      const r0 = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + env.GEMINI_KEY);
+      const d0 = await r0.json().catch(() => null);
+      const names = (d0 && d0.models || []).map(m => m.name).filter(Boolean);
+      return j({ count: names.length, names: names }, 200, env);
+    }
     if (req.method !== 'POST') return j({ error: 'method' }, 405, env);
 
     const ip = req.headers.get('cf-connecting-ip') || 'unknown';
@@ -74,7 +81,8 @@ export default {
 
     if (!r.ok){
       if (r.status === 429) return j({ error: 'busy' }, 429, env);
-      return j({ error: 'upstream', status: r.status }, 502, env);
+      const body = await r.text().catch(() => '');
+      return j({ error: 'upstream', status: r.status, detail: String(body).slice(0, 400) }, 502, env);
     }
     const d = await r.json().catch(() => null);
     const text = d && d.candidates && d.candidates[0] && d.candidates[0].content
