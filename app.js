@@ -182,6 +182,7 @@ function merge(base, cached){
 }
 
 /* تحديث صامت من ملف الأسعار — لو النت مقطوع بنكمل بالكاش من غير أي رسالة */
+let remotePriceDate = null;   // تاريخ آخر تغيير حقيقي في الأسعار (من السيرفر) — مش تاريخ الملف المدمج
 function applyPrices(node){
   if (!node) return false;
   const tests = node.tests || node;               // { code: {price, unit, sample, range} }
@@ -198,6 +199,7 @@ function applyPrices(node){
   });
   const upd = (node.meta && node.meta.updated) || node.updated;
   if (upd) CATALOG.updated = upd;
+  remotePriceDate = upd || null;   // الإشعار بيعتمد على ده بس
   return touched;
 }
 
@@ -213,6 +215,7 @@ async function refreshPrices(){
     /* قاعدة البيانات فاضية = مفيش أسعار متعدّلة من الإدارة، فأي تعديل محفوظ على
        الجهاز ده بقى قديم ومينفعش يفضل معروض. نرجع للكتالوج المدمج. */
     if (BASE && (!remote || (typeof remote === 'object' && !Object.keys(remote).length))){
+      remotePriceDate = null;
       CATALOG = merge(BASE, null);
       writeCache({ updated: CATALOG.updated, tests: CATALOG.tests });
       paint(); paintUpd();
@@ -230,17 +233,20 @@ let noticeFor = null;
 function checkPriceNotice(){
   const box = $('#priceNotice');
   if (!box) return;
-  const upd = CATALOG.updated;
+  const upd = remotePriceDate;            // مفيش تعديل محفوظ = مفيش إشعار خالص
   let seen = null;
   try { seen = localStorage.getItem('pricesSeen'); } catch (e) {}
-  if (!upd){ box.hidden = true; return; }
+  if (!upd){                               // مفيش تعديل محفوظ لسه: نسجّل «شوفت الحالة دي» ونسكت
+    if (!seen){ try { localStorage.setItem('pricesSeen', 'none'); } catch (e) {} }
+    box.hidden = true; return;
+  }
   if (!seen){ try { localStorage.setItem('pricesSeen', upd); } catch (e) {} box.hidden = true; return; }  // أول فتح: مفيش إشعار
   if (seen === upd){ box.hidden = true; return; }
   if (noticeFor === upd) return;                       // ظاهر بالفعل — سيبيه لحد ما يتأكّد
   box.innerHTML = '';
   const t = document.createElement('div');
   t.className = 'pn-txt';
-  t.textContent = 'الأسعار اتحدثت — آخر تحديث ' + fmtDate(upd) + '. راجعها قبل ما تحسب أي طلب.';
+  t.textContent = 'الأسعار اتحدثت — آخر تغيير في الأسعار: ' + fmtDate(upd) + '. راجعها قبل ما تحسب أي طلب.';
   const ok = document.createElement('button');
   ok.type = 'button'; ok.className = 'pn-ok'; ok.textContent = 'تمام';
   ok.addEventListener('click', () => {
