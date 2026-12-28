@@ -1576,7 +1576,8 @@ const RX_FAMILIES = {
   ft3:        ['FT3', 'T3FREEFT3'],
   t4:         ['Total T4', 'FREET4'],
   ft4:        ['FT4', 'T4FREEFT4'],
-  toxo:       ['TOXOPLAS3', 'TOXOPLAS4', 'TOXOPLASMO'],            // IgG / IgM / Total
+  toxo_igm:   ['TOXOPLAS4'],                                       // TOXOPLASMOSIS IgM
+  toxo_igg:   ['TOXOPLAS3'],                                       // TOXOPLASMOSIS IgG
   bloodgroup: ['BLOODGROUP', 'BLOODGRO2', 'BLOODGRO3'],
   widal:      ['WIDALLTEST', 'Direct Agglutination test for Widal']
 };
@@ -1905,8 +1906,18 @@ function rxMatch(name){
   if (!q) return null;
   // اختصار من خط الدكاترة (HB, HBs, T3, Toxplasm…): بنترجمه لعيلة موجودة في الكتالوج.
   // بيتشيّك قبل المطابقة الحرفية، عشان «HB» متتقريش «Hb%» لوحدها من غير ما نسأل.
-  const fam = RX_ALIAS[q.split(' ')[0]];
+  const toks = q.split(' ');
+  const fam = RX_ALIAS[toks[0]];
   if (fam){
+    if (fam === 'toxo'){
+      // توكسوبلازما: بنمشي على اللي مكتوب في الروشتة. «Toxplasm» لوحدها من غير فئة
+      // = IgM (زي روشتة أحمد)، و«IgG» بتتحول لـIgG، ولو مكتوب الاتنين بنسأل.
+      const igg = toks.includes('igg'), igm = toks.includes('igm');
+      if (igg && igm) return { ask: ['toxo_igg', 'toxo_igm'].map(f => CATALOG.tests.find(t => t.code === RX_FAMILIES[f][0])).filter(Boolean), alias: true };
+      const one = RX_FAMILIES[igg ? 'toxo_igg' : 'toxo_igm'][0];
+      const t = CATALOG.tests.find(x => x.code === one);
+      if (t) return { t: t, exact: false, alias: true };
+    }
     const opts = (RX_FAMILIES[fam] || []).map(c => CATALOG.tests.find(t => t.code === c)).filter(Boolean);
     if (opts.length === 1) return { t: opts[0], exact: false, alias: true };
     if (opts.length > 1) return { ask: opts, alias: true };

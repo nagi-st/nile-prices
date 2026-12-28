@@ -693,7 +693,7 @@ main#main{padding-bottom:84px}
   color:var(--navy);border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:start}
 .rxask-opts button span{font-size:11.5px;font-weight:600;color:var(--muted)}
 .rxask-opts button:hover{border-color:var(--sea);background:#f7fbff}
-.rxask-opts .linkbtn{border:0;background:transparent;color:#a2700c;font-size:12.5px;padding:7px 4px;flex-direction:row}
+.rxask-opts .linkbtn{border:0;background:transparent;color:#a2700c;font-size:12.5px;padding:7px 4px;display:inline-flex;flex-direction:row;align-items:center;width:auto;margin:0}
 .rxmiss p{font-size:12.5px;color:#8a6516;margin:0 0 9px;line-height:1.6}
 .rxmiss .tag2{cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
 .rxmiss .tag2:hover{background:#fffdf8;border-color:#e2c896}
