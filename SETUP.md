@@ -35,10 +35,9 @@ const BACKEND = {
 
 ## 4) قارئ الروشتة (اختياري، Cloudflare Worker مجاني)
 ```bash
-cd rx-worker
 npx wrangler login
-npx wrangler secret put GEMINI_KEY     # مفتاح Google AI Studio — بيتخزن على السيرفر بس
-npx wrangler deploy
+npx wrangler deploy rx-worker.js --name nile-rx --compatibility-date 2026-12-01
+npx wrangler secret put GEMINI_KEY --name nile-rx    # مفتاح Google AI Studio — بيتخزن على السيرفر بس
 ```
 وبعدين في `app.js`: `const RX = { endpoint: 'https://nile-rx.<account>.workers.dev' };`
 لو `endpoint` فاضي، الشاشة بتفضل على الاختيار اليدوي (ومش بتدّعي إنها قرأت حاجة).
