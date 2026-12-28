@@ -1161,7 +1161,9 @@ function init(){
   }
   $('#rxBack').addEventListener('click', closeRx);
   loadBase().then(() => loadLibrary()).then(() => { paintCats(); paint(); refreshPrices(); renderTiles(); checkLabNotice(); paintUpd(); applyHash(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* updateViaCache:'none' — عشان الملف sw.js نفسه مايتخزنش في كاش المتصفح،
+     وأي رفع جديد للأسعار/الكود يوصل للأجهزة على طول. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 }
 document.addEventListener('DOMContentLoaded', init);
 
