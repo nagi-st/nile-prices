@@ -1558,7 +1558,7 @@ async function checkLabNotice(){
   if (mine.status === 'approved') toast('تمت الموافقة على معملك — بقى ظاهر في دليل المعامل');
   else if (mine.status === 'rejected') toast('طلب انضمام معملك اترفض — تقدر تعدّل البيانات وتبعته تاني');
 }
-const RX = { endpoint: '' };   // لينك Worker قراءة الروشتة — فاضي = وضع تجريبي
+const RX = { endpoint: 'https://nile-rx.mido-robab.workers.dev' };   // Worker قراءة الروشتة (المفتاح على السيرفر)
 const RX_KEY = 'pricelist.rx.v1';
 let rxItems = [], rxMiss = [], rxPhoto = '', rxBusy = false, rxManual = false;
 
