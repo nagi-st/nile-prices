@@ -1356,3 +1356,15 @@ main#main .foot{margin-top:auto;padding-bottom:72px}
 .bulk-acts{display:flex;gap:8px;margin-top:10px}
 .bulk-acts button{flex:1;height:38px;border-radius:10px;font-size:12.5px}
 .bulk-result{margin:8px 0 0;font-size:11.5px;color:var(--pine);line-height:1.7}
+
+/* ---------- خاتم الرابطة (الشعار) ---------- */
+.top .brand{gap:11px}
+.top .logo.seal{
+  width:46px;height:46px;border-radius:0;border:0;background:none;
+  box-shadow:none;object-fit:contain;flex:0 0 auto;
+}
+.brand-text .vh{
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;
+  overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;
+}
+.aboutlogo.seal{width:84px;height:84px;border-radius:0;border:0;background:none}

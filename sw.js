@@ -1,7 +1,7 @@
 /* Price List — service worker
    الأبليكيشن يشتغل أوفلاين بالكامل: الصفحة والخطوط والبيانات محفوظة محلياً. */
 
-const VERSION = 'pricelist-v31';
+const VERSION = 'pricelist-v32';
 const SHELL = [
   './',
   'index.html',
@@ -10,7 +10,12 @@ const SHELL = [
   'catalog.json',
   'library.json',
   'manifest.webmanifest',
-  'assets/logo.png',
+  'assets/seal-header.png',
+  'assets/fav-16.png',
+  'assets/fav-32.png',
+  'assets/fav-48.png',
+  'assets/favicon.ico',
+  'assets/icon-180.png',
   'assets/icon-192.png',
   'assets/icon-512.png',
   'assets/fonts.css',
