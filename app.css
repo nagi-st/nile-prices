@@ -1323,8 +1323,7 @@ main#main{padding:0 0 8px}
 /* ===== مراجعة 2026-12-29: إصلاحات ===== */
 body{min-height:100dvh;display:flex;flex-direction:column}
 main#main:not([hidden]){flex:1 0 auto;display:flex;flex-direction:column}
-main#main .foot{margin-top:auto}
-main#main:not([hidden]){padding-bottom:72px}
+main#main .foot{margin-top:auto;padding-bottom:72px}
 .back svg{transform:rotate(180deg)}
 .cats{padding-left:44px;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent 100%);mask-image:linear-gradient(to left,#000 calc(100% - 34px),transparent 100%)}
 .dirback{display:flex;justify-content:flex-start;padding:10px 0 6px}
