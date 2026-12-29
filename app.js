@@ -751,6 +751,7 @@ function setMode(m){
   $('#cats').style.display = (m === 'library' || m === 'labs') ? 'none' : '';
   const srow = document.querySelector('#searchWrap .searchrow'); if (srow) srow.style.display = (m === 'labs') ? 'none' : '';
   const bs = $('#brandSub'); if (bs) bs.textContent = (m === 'labs') ? 'دليل معامل أبو حمص' : 'قائمة أسعار التحاليل';
+  const lb = document.getElementById('labsBackRow'); if (lb) lb.hidden = (m !== 'labs');
   const qi = $('#q');
   if (qi) qi.placeholder = (m === 'library') ? 'Search a test… English or Arabic' : 'اكتب اسم التحليل… عربي أو إنجليزي';
   paint();
@@ -1547,14 +1548,20 @@ async function paintDir(){
   box.innerHTML = '';
   const loading = el('div', 'dirstatus', 'بنحمّل دليل المعامل…');
   box.appendChild(loading);
+  let backRow = document.getElementById('labsBackRow');
+  if (!backRow){
+    backRow = el('div', 'dirback');
+    backRow.id = 'labsBackRow';
+    const backBtn = el('button', 'back');
+    backBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span>';
+    backBtn.addEventListener('click', goHome);
+    backRow.appendChild(backBtn);
+    const m = $('#main');
+    m.insertBefore(backRow, m.firstChild);
+  }
+  backRow.hidden = false;
   const dir = await loadDir();
   box.innerHTML = '';
-  const backRow = el('div', 'dirback');
-  const backBtn = el('button', 'back');
-  backBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span>';
-  backBtn.addEventListener('click', goHome);
-  backRow.appendChild(backBtn);
-  box.appendChild(backRow);
   const s = session();
   const mine = s ? dir[s.uid] : null;
   const approved = Object.keys(dir).map(k => dir[k]).filter(l => l.status === 'approved')
