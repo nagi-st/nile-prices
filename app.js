@@ -305,9 +305,11 @@ function paint(){
   view = list;
   const covered = list.filter(t => libEntry(t.code)).length;
   if (mode === 'library'){
-    $('#count').textContent = `${list.length} تحليل · ${covered} متاح`;
+    $('#count').textContent = `${list.length} tests · ${covered} available`;
+    $('#count').dir = 'ltr';
     $('#updated').textContent = '';
   } else {
+    $('#count').dir = 'rtl';
     $('#count').textContent = (q || activeCat !== 'الكل') ? `${list.length} تحليل` : `${tests.length} تحليل`;
     $('#updated').textContent = CATALOG.updated ? 'أسعار محدّثة' : '';
   }
@@ -741,6 +743,8 @@ function setMode(m){
   document.querySelectorAll('.seg-b').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   $('#cats').style.display = (m === 'library' || m === 'labs') ? 'none' : '';
   $('#searchWrap').querySelector('.search').style.display = m === 'labs' ? 'none' : '';
+  const qi = $('#q');
+  if (qi) qi.placeholder = (m === 'library') ? 'Search a test… English or Arabic' : 'اكتب اسم التحليل… عربي أو إنجليزي';
   paint();
 }
 
@@ -752,12 +756,12 @@ function libCard(t){
   ico.appendChild(icon(cm.icon));
   top.appendChild(ico);
   const names = el('div', 't-names');
-  names.appendChild(el('span', 't-ar', t.ar || t.en));
-  names.appendChild(el('span', 't-en', t.en || ''));
+  names.appendChild(el('span', 't-ar', t.en || t.ar));
+  names.appendChild(el('span', 't-en', t.code || ''));
   top.appendChild(names);
   const has = !!libEntry(t.code);
   const badge = el('div', 'lib-badge' + (has ? ' ok' : ''));
-  badge.textContent = has ? 'متاح' : 'قريبًا';
+  badge.textContent = has ? 'Available' : 'Coming soon';
   top.appendChild(badge);
   b.appendChild(top);
   b.addEventListener('click', () => openLibrary(t));
@@ -770,13 +774,13 @@ function openLibrary(t){
   body.innerHTML = '';
   const head = el('div', 'lib-head');
   head.appendChild(el('h3', '', t.en || t.ar));
-  head.appendChild(el('div', 'lib-sub', (t.ar || '') + ' · ' + t.code));
+  head.appendChild(el('div', 'lib-sub', (t.catEn ? t.catEn + ' · ' : '') + (t.code || '')));
   body.appendChild(head);
 
   if (!e){
     const soon = el('div', 'lib-soon');
     soon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm1 5h-2v6h2V7zm0 8h-2v2h2v-2z"/></svg>';
-    soon.appendChild(el('b', '', 'قريبًا'));
+    soon.appendChild(el('b', '', 'Coming soon'));
     soon.appendChild(el('span', '', 'Medical content for this test is still being collected from a trusted source. Nothing is written without a citation.'));
     body.appendChild(soon);
     const rr = el('div', 'lib-card');
