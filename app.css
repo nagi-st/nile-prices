@@ -1305,3 +1305,17 @@ main#main{padding:0 0 8px}
 .test.lib{direction:ltr;text-align:left}
 .test.lib .t-ar{text-align:left}
 .test.lib .t-en{text-align:left}
+
+/* ===== حقائق التحليل داخل صفحة المكتبة ===== */
+.lib-facts{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px 14px;margin-top:10px}
+.lib-fact{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lib-fact:last-child{border-bottom:0}
+.lib-fact .lib-k{margin:0}
+.lib-fv{font-size:12.5px;color:var(--ink);text-align:right;line-height:1.5}
+.lib-nosrc{background:#fff8ec;border:1px solid #f2e2c4;border-radius:14px;padding:12px 14px;margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.lib-nosrc b{font-size:12.5px;color:#8a6a25}
+.lib-nosrc span{font-size:12px;line-height:1.7;color:#9a7c3c}
+
+.lib-fact .lib-k{flex:1 1 auto;padding-right:10px}
+.lib-fv{flex:0 1 auto;max-width:56%}
+.lib-attr{font-size:10px;color:#8fa6b8;margin-top:6px;direction:ltr;text-align:left}

@@ -1,15 +1,16 @@
 {
  "updated": "2026-12-27",
- "source_policy": "MedlinePlus (U.S. National Library of Medicine)",
+ "source_policy": "MedlinePlus (U.S. National Library of Medicine) - medical test pages are U.S. public domain; acknowledgement: \"Source: MedlinePlus, National Library of Medicine\"",
  "disclaimer": "Educational information only — not a diagnosis. Results are interpreted by the treating doctor with the patient's history and this laboratory's own reference ranges.",
  "entries": {
   "CBC2": {
-   "summary": "A complete blood count measures the cells that make up your blood: red cells, white cells, and platelets.",
-   "significance": "It is used to screen for, diagnose, and monitor a wide range of conditions, including anaemia, infection, and bleeding or clotting problems.",
-   "info": "Blood is drawn into an EDTA tube. Results are reported as a group of measurements rather than a single number, so each parameter has its own reference range.",
+   "meaning": "A complete blood count (CBC) measures the number and size of the different cells in your blood: red blood cells, which carry oxygen from your lungs to the rest of your body; white blood cells, which fight infection and other diseases; and platelets, which stop bleeding by helping your blood to clot. It also reports haemoglobin, haematocrit and the average size of your red cells (MCV).",
+   "when": "A CBC is often part of a routine checkup. It is also used to monitor a condition or a treatment that can affect your blood cell counts, such as infection, anaemia, immune system disorders and blood cancers, and to help diagnose blood diseases.",
+   "notes": "A blood sample is taken from a vein in your arm with a small needle and collected into a tube. No special preparation is usually needed; if other tests are ordered on the same sample you may be asked to fast. Results are reported as a group of measurements, so each parameter has its own reference range.",
    "source": {
-    "name": "MedlinePlus (U.S. National Library of Medicine)",
-    "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/"
+    "name": "MedlinePlus — Complete Blood Count (CBC)",
+    "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+    "attribution": "Source: MedlinePlus, National Library of Medicine"
    }
   },
   "HGB": {
@@ -49,12 +50,13 @@
    }
   },
   "CREAT": {
-   "summary": "A creatinine test measures creatinine, a normal waste product of muscle activity, in blood and/or urine.",
-   "significance": "Because the kidneys filter creatinine, abnormal levels are used to assess kidney function and to monitor kidney disease and its treatment.",
-   "info": "A blood sample is enough for a basic test; a 24-hour urine collection is used for clearance studies. Muscle mass, diet and hydration affect the result.",
+   "meaning": "Creatinine is a normal waste product made by your muscles. Healthy kidneys filter it out of the blood and remove it in urine. When the kidneys are not working well they cannot clear enough of it, so creatinine builds up in the blood. This test measures how much creatinine is in a sample of blood.",
+   "when": "It is used to check the health of the kidneys, help diagnose kidney disease, monitor a known kidney problem and see how well treatment is working, and check for side effects of medicines that can affect the kidneys. It is often ordered as part of a basic or comprehensive metabolic panel during a routine checkup.",
+   "notes": "Measured on a blood sample taken from a vein in your arm; creatinine is also measured in urine. Results are read together with age, sex and muscle mass, and are often combined with other measures such as eGFR, BUN or a urine albumin-to-creatinine ratio.",
    "source": {
-    "name": "MedlinePlus (U.S. National Library of Medicine)",
-    "url": "https://medlineplus.gov/lab-tests/creatinine-test/"
+    "name": "MedlinePlus — Creatinine Test",
+    "url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+    "attribution": "Source: MedlinePlus, National Library of Medicine"
    }
   },
   "BUN": {
@@ -164,6 +166,11 @@
     "name": "MedlinePlus (U.S. National Library of Medicine)",
     "url": "https://medlineplus.gov/lab-tests/thyroxine-t4-test/"
    }
+  },
+  "ASOT": {
+   "source": null,
+   "note": "No sourced explanation is available for this test yet. Only the catalogue facts above are shown — nothing is written without a citation."
   }
- }
+ },
+ "attribution": "Source: MedlinePlus, National Library of Medicine"
 }

@@ -768,6 +768,24 @@ function libCard(t){
   return b;
 }
 
+const SAMPLE_EN = {'دم':'Blood','بول':'Urine','سيرم':'Serum','مسحة':'Swab','براز':'Stool','سائل منوي':'Semen','دم EDTA':'Blood (EDTA tube)','بلازما سيترات':'Plasma (citrate tube)','سائل نخاعي':'Cerebrospinal fluid','بلغم':'Sputum'};
+
+function libFacts(t){
+  const box = el('div', 'lib-facts');
+  const rows = [
+    ['Sample', SAMPLE_EN[t.sample] || t.sample || '—'],
+    ['Unit', t.unit || '—'],
+    ['Reference range', rangeWithUnit(t) || '—']
+  ];
+  rows.forEach(([k, v]) => {
+    const c = el('div', 'lib-fact');
+    c.appendChild(el('div', 'lib-k', k));
+    c.appendChild(el('div', 'lib-fv', v));
+    box.appendChild(c);
+  });
+  return box;
+}
+
 function openLibrary(t){
   const e = libEntry(t.code);
   const body = $('#libBody');
@@ -776,6 +794,7 @@ function openLibrary(t){
   head.appendChild(el('h3', '', t.en || t.ar));
   head.appendChild(el('div', 'lib-sub', (t.catEn ? t.catEn + ' · ' : '') + (t.code || '')));
   body.appendChild(head);
+  body.appendChild(libFacts(t));
 
   if (!e){
     const soon = el('div', 'lib-soon');
@@ -783,32 +802,35 @@ function openLibrary(t){
     soon.appendChild(el('b', '', 'Coming soon'));
     soon.appendChild(el('span', '', 'Medical content for this test is still being collected from a trusted source. Nothing is written without a citation.'));
     body.appendChild(soon);
-    const rr = el('div', 'lib-card');
-    rr.appendChild(el('div', 'lib-k', 'Reference range (this lab)'));
-    rr.appendChild(el('div', 'lib-v', rangeWithUnit(t)));
-    body.appendChild(rr);
   } else {
     const blocks = [
-      ['What it measures', e.summary],
-      ['Why it matters', e.significance],
-      ['Sample & general notes', e.info],
-      ['Reference range (this lab)', rangeWithUnit(t)]
-    ];
+      ['What it measures', e.meaning || e.summary],
+      ['When it is ordered', e.when || e.significance],
+      ['Sample & preparation', e.notes || e.info]
+    ].filter(([, v]) => v);
     blocks.forEach(([k, v]) => {
       const c = el('div', 'lib-card');
       c.appendChild(el('div', 'lib-k', k));
       c.appendChild(el('div', 'lib-v', v));
       body.appendChild(c);
     });
-    const src = el('div', 'lib-src');
-    src.appendChild(el('div', 'lib-k', 'Source'));
-    const a = el('a');
-    a.href = e.source.url; a.target = '_blank'; a.rel = 'noopener';
-    a.textContent = e.source.name;
-    src.appendChild(a);
-    const u = el('div', 'lib-url', e.source.url);
-    src.appendChild(u);
-    body.appendChild(src);
+    if (e.source){
+      const src = el('div', 'lib-src');
+      src.appendChild(el('div', 'lib-k', 'Source'));
+      const a = el('a');
+      a.href = e.source.url; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = e.source.name;
+      src.appendChild(a);
+      const u = el('div', 'lib-url', e.source.url);
+      src.appendChild(u);
+      if (e.source.attribution) src.appendChild(el('div', 'lib-attr', e.source.attribution));
+      body.appendChild(src);
+    } else if (e.note){
+      const n = el('div', 'lib-nosrc');
+      n.appendChild(el('b', '', 'No sourced explanation yet'));
+      n.appendChild(el('span', '', e.note));
+      body.appendChild(n);
+    }
   }
   const dis = el('p', 'lib-disclaimer', LIB.disclaimer || 'Educational information only — not a diagnosis.');
   body.appendChild(dis);
