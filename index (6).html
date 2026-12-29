@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رابطة معامل أبو حمص — قائمة أسعار التحاليل</title>
+<meta name="description" content="قائمة أسعار التحاليل — رابطة معامل أبو حمص. بحث سريع بالعربي والإنجليزي، سعر ووحدة ونوع عينة والمدى الطبيعي لكل تحليل.">
+<meta name="theme-color" content="#F6F7F5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/fav-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/fav-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="رابطة أبو حمص">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <img class="logo seal" src="assets/seal-header.png" alt="رابطة معامل أبو حمص" width="46" height="46">
+    <div class="brand-text">
+      <h1 class="vh">رابطة معامل أبو حمص</h1>
+      <p id="brandSub">قائمة أسعار التحاليل</p>
+    </div>
+  </div>
+  <a class="lock-btn" href="#/complaint" aria-label="ابعت شكوى على سعر">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 4.6h14.8v10.6H9.2l-4.6 3.7z"/><path d="M8 8.4h8M8 11.4h5"/></svg>
+  </a>
+</header>
+
+<section id="home" class="home">
+  <div class="hello">
+    <p class="hi">أهلاً بك</p>
+    <p class="hsub">اختار القسم اللي محتاجه — كل حاجة عن التحاليل في مكان واحد</p>
+  </div>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<div class="search-wrap" id="searchWrap" hidden>
+  <div class="searchrow">
+  <button class="backhome" id="backHome" aria-label="رجوع للرئيسية">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <div class="search">
+    <svg class="s-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.8 15.8 20.4 20.4"/></svg>
+    <input id="q" type="search" inputmode="search" autocomplete="off" autocorrect="off" spellcheck="false"
+           placeholder="اكتب اسم التحليل… عربي أو إنجليزي" aria-label="بحث عن تحليل">
+    <button class="clear" id="clearBtn" aria-label="مسح البحث" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>
+    </button>
+  </div>
+  </div>
+  <div class="cats" id="cats" role="tablist" aria-label="أقسام التحاليل"></div>
+</div>
+
+<main id="main" hidden>
+  <div class="list-head">
+    <span id="count" class="count"></span>
+    <span class="updated" id="updated"></span>
+  </div>
+  <div class="upd-bar">
+    <span class="upd-txt">آخر مزامنة مع السيرفر: <b id="updWhen">—</b></span>
+    <button class="upd-btn" id="updBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2"/><path d="M19.7 4.4v4.7h-4.7"/></svg>
+      تحديث
+    </button>
+    <button class="upd-btn" id="pdfBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 9V4h9.2v5"/><rect x="4.4" y="9" width="15.2" height="6.6" rx="2"/><path d="M7.4 13.6h9.2V20H7.4z"/></svg>
+      حفظ PDF
+    </button>
+  </div>
+  <div id="priceNotice" class="price-notice" hidden></div>
+  <div id="list" class="list"></div>
+  <div id="empty" class="empty" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.8 15.8 20.4 20.4"/></svg>
+    <h2>مفيش تحليل بالاسم ده</h2>
+    <p>جرّب تكتب أول حروف الاسم، أو الاسم الإنجليزي، أو كود التحليل.</p>
+  </div>
+  <footer class="foot">
+    <p class="foot-note">الأسعار بالجنيه المصري. آخر تغيير في الأسعار: <span id="upd2"></span></p>
+    <p class="foot-about"><a href="#/about" id="aboutLink">حول البرنامج</a></p>
+    <p class="copyright">© 2026 رابطة معامل أبو حمص</p>
+  </footer>
+</main>
+
+<!-- تفاصيل التحليل -->
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<section class="sheet" id="sheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-grip"></div>
+  <button class="sheet-x" id="sheetClose" aria-label="إغلاق">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></svg>
+  </button>
+  <div id="sheetBody"></div>
+</section>
+
+
+<section id="printList" aria-hidden="true"></section>
+
+<button class="fab" id="fabRx" aria-label="اقرا روشتة بصورة" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 8.6A2.6 2.6 0 0 1 7 6h1.3l1.1-1.7h5.2L15.7 6H17a2.6 2.6 0 0 1 2.6 2.6v8A2.6 2.6 0 0 1 17 19.2H7a2.6 2.6 0 0 1-2.6-2.6z"/><circle cx="12" cy="12.4" r="3.2"/></svg>
+  <span>روشتة</span>
+</button>
+
+<section id="about" class="page" hidden>
+  <div class="admin-top">
+    <button class="back" id="aboutBack" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      رجوع
+    </button>
+    <h2>حول البرنامج</h2>
+  </div>
+  <div class="aboutbody">
+    <div class="aboutcard">
+      <img class="aboutlogo seal" src="assets/seal-header.png" alt="">
+      <h3>رابطة معامل أبو حمص</h3>
+      <p class="aboutsub">قائمة أسعار التحاليل</p>
+      <div class="aboutline"></div>
+      <p class="aboutname">دكتور أحمد ناجى رباب</p>
+      <p class="aboutrole">أخصائي التحاليل الطبية</p>
+      <p class="aboutphone" dir="ltr">01274922502</p>
+      <div class="aboutbtns">
+        <a class="primary" id="aboutCall" href="tel:01274922502">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 3.6H6a2.4 2.4 0 0 0-2.4 2.4c0 8 6.4 14.4 14.4 14.4a2.4 2.4 0 0 0 2.4-2.4v-2.4l-4-1.6-2 2a13.4 13.4 0 0 1-6.4-6.4l2-2z"/></svg>
+          اتصال
+        </a>
+        <a class="ghost" id="aboutWa" href="https://wa.me/201274922502" target="_blank" rel="noopener">
+          <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 016.6 12.5l-.3.4.7 2.6-2.7-.7-.4.2A8 8 0 1112 4zm-3.4 4c-.2 0-.5 0-.7.3-.2.3-.9.9-.9 2.2 0 1.3.9 2.5 1 2.7.1.2 1.7 2.7 4.2 3.7 2 .8 2.4.7 2.9.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3l-1.6-.8c-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1-.2-.1-.9-.4-1.8-1.2-.7-.6-1.1-1.3-1.3-1.5-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3.2-.4 0-.2 0-.3-.1-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.3z"/></svg>
+          واتساب
+        </a>
+      </div>
+      <div class="aboutline"></div>
+      <div class="sharecard">
+        <h4>شارك قائمة الأسعار</h4>
+        <p>كود QR بيوصّل لنفس الصفحة — اتصوّره أو اطبعه وحطّه في المعمل.</p>
+        <div class="sharebtns">
+          <button type="button" id="qrBtn" class="primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.4" y="3.4" width="7" height="7" rx="1.6"/><rect x="13.6" y="3.4" width="7" height="7" rx="1.6"/><rect x="3.4" y="13.6" width="7" height="7" rx="1.6"/><path d="M13.6 13.6h3.2v3.2M20.6 13.6v3.2M13.6 17.6v3M17.6 20.6h3"/></svg>
+            اعرض الكود
+          </button>
+          <button type="button" id="shareBtn" class="ghost">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.6" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.4" r="2.6"/><path d="M8.3 10.8 15.7 6.9M8.3 13.2l7.4 3.9"/></svg>
+            شارك اللينك
+          </button>
+        </div>
+      </div>
+      <div class="aboutline"></div>
+      <div class="sharecard" id="appCard">
+        <h4>تطبيق أندرويد</h4>
+        <p>نزّل التطبيق على موبايلك — نفس الأسعار، وبتتحدّث لوحدها، وبيشتغل من غير إنترنت.</p>
+        <div class="sharebtns">
+          <a class="primary apkbtn" id="apkBtn"
+             href="https://github.com/nagi-st/nile-prices/releases/download/apk-v1.1/abu-homs-prices-1.1.apk"
+             rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6v10.2M8.2 10l3.8 3.8 3.8-3.8"/><path d="M5 18.4h14"/></svg>
+            نزّل التطبيق
+          </a>
+        </div>
+        <p class="apkmeta">أندرويد ٥.٠ وأحدث · ٢٥٠ كيلوبايت · بيشتغل من غير نت</p>
+      </div>
+      <div class="aboutline"></div>
+      <p class="aboutnote">برنامج قائمة أسعار التحاليل لعاملين بالمعامل — الأسعار تُحدَّث من إدارة الرابطة، والقراءة بالذكاء الاصطناعي للروشتات للتسهيل فقط وليست تشخيصاً طبياً.</p>
+      <p class="aboutver">الإصدار 1.1 · 2026</p>
+    </div>
+  </div>
+</section>
+
+<section id="addLab" class="page" hidden>
+  <div class="admin-top">
+    <button class="back" id="addLabBack" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      رجوع
+    </button>
+    <h2 id="addLabTitle">أضف معملك</h2>
+  </div>
+  <div id="addLabBody" class="labform"></div>
+</section>
+
+<section id="rx" class="page" hidden>
+  <div class="admin-top">
+    <button class="back" id="rxBack" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      رجوع
+    </button>
+    <h2 id="rxTitle">روشتة</h2>
+  </div>
+  <div id="rxBody" class="rxbody"></div>
+</section>
+
+<!-- صفحة المكتبة -->
+<section id="library" class="page" hidden>
+  <div class="admin-top">
+    <button class="back" id="libBack" aria-label="Back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      Back
+    </button>
+    <h2>Tests Library</h2>
+  </div>
+  <div id="libBody" class="libbody"></div>
+</section>
+
+<!-- شكوى على سعر -->
+<section id="complaint" class="page" hidden>
+  <div class="admin-top">
+    <button class="back" id="complaintBack" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      رجوع
+    </button>
+    <h2>شكوى على سعر</h2>
+  </div>
+
+  <div id="authBox" class="cform" hidden>
+    <p class="cintro">الشكاوى للأعضاء المسجلين بس. سجّل بيانات معملك، والإدارة بتراجع الطلب وتوافق عليه.</p>
+    <div class="seg authseg">
+      <button class="seg-b on" id="tabLogin">دخول</button>
+      <button class="seg-b" id="tabSignup">حساب جديد</button>
+    </div>
+
+    <div id="loginForm">
+      <label class="cf">بريد المعمل
+        <input id="lEmail" type="email" dir="ltr" inputmode="email" placeholder="lab@example.com">
+      </label>
+      <label class="cf">الباسورد
+        <input id="lPass" type="password" placeholder="••••••••">
+      </label>
+      <button id="loginGo" class="primary wide">دخول</button>
+      <button id="forgotBtn" class="linkbtn">نسيت الباسورد؟</button>
+      <div id="authMsg" class="lock-msg" hidden></div>
+    </div>
+
+    <div id="signupForm" hidden>
+      <label class="cf">اسم المعمل
+        <input id="sName" placeholder="مثال: معمل الشفاء - أبو حمص">
+      </label>
+      <label class="cf">بريد المعمل (للدخول واسترجاع الباسورد)
+        <input id="sEmail" type="email" dir="ltr" inputmode="email" placeholder="lab@example.com">
+      </label>
+      <label class="cf">الباسورد
+        <input id="sPass" type="password" placeholder="٨ حروف على الأقل">
+      </label>
+      <button id="signupGo" class="primary wide">إنشاء الحساب</button>
+      <p class="cfine">بعد التسجيل، طلبك بيظهر للإدارة للموافقة قبل ما تقدر تبعت شكاوى.</p>
+      <div id="signupMsg" class="lock-msg" hidden></div>
+    </div>
+  </div>
+
+  <div id="cGate" class="cdone gate" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M12 11.2v5.4"/><circle cx="12" cy="7.9" r=".95"/></svg>
+    <h3 id="gateTitle">طلبك منتظر موافقة الإدارة</h3>
+    <p id="gateText">هنبلغك أول ما يتم الموافقة على حساب معملك.</p>
+    <button class="primary" id="gateOut">خروج</button>
+  </div>
+
+  <div id="complaintForm" class="cform" hidden>
+    <p class="cintro">لو لقيت معمل بيبيع نفس التحليل أرخص من السعر اللي هنا، صوّر الورقة أو الشاشة واكتب التفاصيل. الشكوى بتوصل لإدارة الرابطة بس.</p>
+
+    <label class="cphoto" id="photoBox">
+      <input type="file" id="photo" accept="image/*" capture="environment" hidden>
+      <div id="photoEmpty" class="cphoto-empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 8.6A2.6 2.6 0 0 1 7 6h1.3l1.1-1.7h5.2L15.7 6H17a2.6 2.6 0 0 1 2.6 2.6v8A2.6 2.6 0 0 1 17 19.2H7a2.6 2.6 0 0 1-2.6-2.6z"/><circle cx="12" cy="12.4" r="3.2"/></svg>
+        <b>صوّر التحليل أو السعر</b>
+        <span>اضغط لاختيار صورة من الكاميرا أو المعرض</span>
+      </div>
+      <img id="photoPrev" alt="" hidden>
+    </label>
+
+    <div class="cf-row">
+      <label class="cf">اسم التحليل
+        <input id="cTest" list="testsList" placeholder="مثال: صورة دم كاملة">
+        <datalist id="testsList"></datalist>
+      </label>
+      <label class="cf">السعر اللي لقيته
+        <input id="cPrice" inputmode="numeric" placeholder="0">
+      </label>
+    </div>
+
+    <label class="cf">اسم المعمل اللي سعره أرخص
+      <input id="cLab" placeholder="اسم المعمل">
+    </label>
+
+    <label class="cf">ملاحظة
+      <textarea id="cNote" rows="3" placeholder="أي تفاصيل تساعدنا (الفرع، التاريخ، رقم الورقة…)"></textarea>
+    </label>
+
+    <label class="cf">اسمك ورقمك (اختياري)
+      <input id="cFrom" placeholder="عشان نرجعلك لو محتاجين">
+    </label>
+
+    <button id="cSend" class="primary wide">إرسال الشكوى</button>
+    <p class="cfine">الشكوى بتوصل لإدارة الرابطة، مش بتظهر لباقي المعامل.</p>
+  </div>
+
+  <div id="complaintDone" class="cdone" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.4"/><path d="M8.4 12.4l2.4 2.4 4.8-4.8"/></svg>
+    <h3>وصلت، شكراً</h3>
+    <p>الشكوى اتبعتت لإدارة الرابطة.</p>
+    <button class="primary" id="cAnother">ابعت شكوى تانية</button>
+  </div>
+</section>
+
+<!-- صفحة التعديل -->
+<section id="admin" class="admin" hidden>
+  <div class="admin-top">
+    <button class="back" id="adminBack" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      رجوع
+    </button>
+    <h2>لوحة التحكم</h2>
+  </div>
+  <div id="adminLock" class="lock">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.6" width="14" height="9.8" rx="2.4"/><path d="M8.4 10.6V8a3.6 3.6 0 0 1 7.2 0v2.6"/><path d="M12 14.4v2.4"/></svg>
+    <h3>الصفحة دي للإدارة بس</h3>
+    <p>بريد الإدارة والباسورد — من غيرهم مفيش تعديل أسعار ولا موافقات.</p>
+    <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="البريد الإلكتروني" dir="ltr" hidden>
+    <input id="pass" type="password" inputmode="text" autocomplete="current-password" placeholder="الباسورد" dir="ltr">
+    <button id="loginBtn" class="primary">دخول</button>
+    <div id="lockMsg" class="lock-msg" hidden></div>
+  </div>
+  <div id="adminPanel" hidden>
+    <div class="tabs">
+      <button class="tab on" data-tab="notif">الإشعارات <span id="nBadge" class="badge" hidden>0</span></button>
+      <button class="tab" data-tab="approvals">الموافقات <span id="lCount" class="badge" hidden>0</span></button>
+      <button class="tab" data-tab="prices">تعديل الأسعار</button>
+    </div>
+    <div id="tabNotif">
+      <div id="notifStats" class="nstats"></div>
+      <h3 class="sub-h first">شكاوى الزملاء <span id="cCount" class="sub-count" hidden>0</span></h3>
+      <div id="complaintsList" class="complaints"></div>
+      <p class="copyright admin-copy">© 2026 رابطة معامل أبو حمص</p>
+    </div>
+    <div id="tabApprovals" hidden>
+      <h3 class="sub-h first">حسابات الشكاوى <span id="labAccCount" class="sub-count"></span></h3>
+      <div id="labsList" class="complaints"></div>
+      <h3 class="sub-h">دليل المعامل <span id="dirCount" class="sub-count"></span></h3>
+      <div id="dirList" class="complaints"></div>
+    </div>
+    <div id="tabPrices" hidden>
+    <div id="bulkCard" class="bulk-card">
+      <div class="bulk-head">
+        <b>تحديث أسعار من ملف</b>
+        <span>CSV فيه كود التحليل والسعر — والخصم المسموح لو حبيت</span>
+      </div>
+      <div class="bulk-btns">
+        <label class="bulk-pick"><input type="file" id="bulkFile" accept=".csv,.txt,text/csv"><span>اختار ملف CSV</span></label>
+        <button type="button" id="bulkExport" class="ghost">تصدير الأسعار CSV</button>
+      </div>
+      <div id="bulkPreview" hidden></div>
+      <p id="bulkResult" class="bulk-result" hidden></p>
+    </div>
+    <div class="admin-search">
+      <input id="aq" type="search" placeholder="دوّر على التحليل…" aria-label="بحث في التعديل">
+    </div>
+    <div id="adminList" class="admin-list"></div>
+    <p class="copyright admin-copy">© 2026 رابطة معامل أبو حمص</p>
+    </div><!-- /tabPrices -->
+    <div id="saveBar" class="save-bar" hidden>
+      <span id="saveCount">0 تعديل</span>
+      <button id="saveBtn" class="primary">حفظ</button>
+    </div>
+  </div>
+</section>
+
+<div id="qrModal" class="qrmodal" hidden>
+  <div class="qrback" id="qrBack"></div>
+  <div class="qrcard" role="dialog" aria-modal="true" aria-label="كود QR للينك الموقع">
+    <h3>امسح الكود لفتح قائمة الأسعار</h3>
+    <div id="qrBox" class="qrbox"></div>
+    <p id="qrUrl" class="qrurl" dir="ltr"></p>
+    <div class="qrbtns">
+      <button type="button" id="qrCopy" class="primary">انسخ اللينك</button>
+      <button type="button" id="qrPrint" class="ghost">اطبع</button>
+      <button type="button" id="qrClose" class="ghost">اقفل</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="assets/qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
