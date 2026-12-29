@@ -7,8 +7,7 @@
 const BACKEND = {
   dbUrl: 'https://nile-prices-default-rtdb.europe-west1.firebasedatabase.app',
   apiKey: 'AIzaSyB1QJlnI8ifKLxGwTvuBn6XCF4T3UVn_bQ',
-  pricesUrl: '',         // بديل ثابت: رابط prices.json لو مفيش باك-إند
-  adminEmail: 'mido.robab@gmail.com'
+  pricesUrl: ''          // بديل ثابت: رابط prices.json لو مفيش باك-إند
 };
 /* الباك-إند مربوط: الأسعار والشكاوى والمعامل بتتزامن بين كل الأجهزة. */
 const CONNECTED = !!(BACKEND.dbUrl && BACKEND.apiKey);
@@ -690,7 +689,6 @@ async function tokenFor(key){
 function adminSession(){
   const v = authRead(ADMIN_AUTH_KEY);
   if (!v || !v.idToken) return null;
-  if (BACKEND.adminEmail && String(v.email || '').toLowerCase() !== String(BACKEND.adminEmail).toLowerCase()) return null;
   return v;
 }
 
@@ -1163,6 +1161,210 @@ function complaintCard(c){
   return card;
 }
 const DEMO_COMPLAINTS = [];
+/* ---------- تحديث أسعار من ملف (استيراد/تصدير CSV) ---------- */
+const CSV_HEAD = {
+  code: /^(code|test ?code|كود|الكود|رمز|كود التحليل|كود الاختبار)$/i,
+  price: /^(price|سعر|السعر|سعر البيع)$/i,
+  discount: /^(discount|خصم|الخصم|الخصم المسموح|خصم مسموح|الخصم المسموح ٪)$/i
+};
+let bulkPlanData = null;
+
+function toLatinDigits(s){
+  return String(s == null ? '' : s)
+    .replace(/[\u0660-\u0669]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+    .replace(/[\u06F0-\u06F9]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c));
+}
+function csvNum(s){
+  const t = toLatinDigits(s).replace(/[^\d.\-]/g, '');
+  if (!/\d/.test(t)) return null;
+  const n = Number(t);
+  return isFinite(n) ? n : null;
+}
+function csvDelim(line){
+  const c = { ',': (line.match(/,/g) || []).length, ';': (line.match(/;/g) || []).length, '\t': (line.match(/\t/g) || []).length };
+  return Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+}
+function csvSplit(line, d){
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if (q){
+      if (ch === '"'){ if (line[i + 1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === d){ out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim());
+}
+function csvRows(text){
+  const t = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const lines = t.split('\n').filter(l => l.trim() !== '');
+  if (!lines.length) return [];
+  const d = csvDelim(lines[0]);
+  return lines.map(l => csvSplit(l, d));
+}
+function bulkPlan(rows){
+  if (!rows.length) return { error: 'الملف فاضي' };
+  const idx = { code: -1, price: -1, discount: -1 };
+  rows[0].forEach((c, i) => {
+    const k = String(c).replace(/[\s_]+/g, ' ').trim();
+    if (idx.code < 0 && CSV_HEAD.code.test(k)) idx.code = i;
+    else if (idx.price < 0 && CSV_HEAD.price.test(k)) idx.price = i;
+    else if (idx.discount < 0 && CSV_HEAD.discount.test(k)) idx.discount = i;
+  });
+  const hasHead = idx.code >= 0 || idx.price >= 0;
+  let start = 0;
+  if (hasHead){ start = 1; if (idx.code < 0) idx.code = 0; }
+  else { idx.code = 0; idx.price = 1; idx.discount = 2; }
+  if (idx.price < 0) return { error: 'مفيش عمود للسعر في الملف' };
+
+  const byCode = new Map();
+  CATALOG.tests.forEach(t => byCode.set(String(t.code || '').trim().toUpperCase(), t));
+
+  const out = new Map();
+  const notFound = [];
+  let skipped = 0, unchanged = 0, read = 0;
+  for (let r = start; r < rows.length; r++){
+    const row = rows[r];
+    const code = String(row[idx.code] == null ? '' : row[idx.code]).trim();
+    const price = csvNum(row[idx.price]);
+    let disc;
+    if (idx.discount >= 0 && String(row[idx.discount] == null ? '' : row[idx.discount]).trim() !== ''){
+      disc = csvNum(row[idx.discount]);
+      if (disc == null || disc < 0 || disc > 100){ skipped++; continue; }
+    }
+    if (!code){ skipped++; continue; }
+    if (price == null || price < 0){ skipped++; continue; }
+    read++;
+    const t = byCode.get(code.toUpperCase());
+    if (!t){ if (notFound.indexOf(code) < 0) notFound.push(code); continue; }
+    const priceDiff = Number(t.price) !== price;
+    const discDiff = disc != null && Number(t.discount) !== disc;
+    if (!priceDiff && !discDiff){ unchanged++; continue; }
+    out.set(t.code, {
+      code: t.code, ar: t.ar || '', en: t.en || '',
+      oldPrice: t.price, price, oldDiscount: t.discount,
+      discount: disc == null ? t.discount : disc,
+      priceDiff, discDiff
+    });
+  }
+  return { rows: rows.length - start, read, skipped, unchanged, notFound, changes: [...out.values()] };
+}
+function bulkShow(){
+  const box = $('#bulkPreview');
+  const p = bulkPlanData;
+  if (!p || p.error){ box.hidden = true; return; }
+  box.innerHTML = '';
+  const head = el('div', 'bulk-line');
+  head.textContent = p.rows + ' صف في الملف · ' + p.changes.length + ' تعديل · ' + p.notFound.length + ' كود مش موجود' + (p.skipped ? ' · ' + p.skipped + ' صف مش مقروء' : '');
+  box.appendChild(head);
+
+  if (p.notFound.length){
+    const nf = el('div', 'bulk-nf');
+    nf.appendChild(el('b', '', 'الكودات اللي مش موجودة:'));
+    const list = el('div', 'bulk-codes');
+    p.notFound.slice(0, 20).forEach(c => list.appendChild(el('span', 'bulk-code', c)));
+    if (p.notFound.length > 20) list.appendChild(el('span', 'bulk-code', '+' + (p.notFound.length - 20)));
+    nf.appendChild(list);
+    box.appendChild(nf);
+  }
+  if (p.changes.length){
+    const tbl = el('div', 'bulk-table');
+    const hr = el('div', 'bulk-tr bulk-th');
+    hr.appendChild(el('span', '', 'الكود'));
+    hr.appendChild(el('span', '', 'السعر'));
+    hr.appendChild(el('span', '', 'الخصم المسموح'));
+    tbl.appendChild(hr);
+    p.changes.slice(0, 8).forEach(c => {
+      const tr = el('div', 'bulk-tr');
+      tr.appendChild(el('span', 'bulk-code-cell', c.code));
+      tr.appendChild(el('span', '', (c.priceDiff ? c.oldPrice + ' ← ' + c.price : '—')));
+      tr.appendChild(el('span', '', (c.discDiff ? (c.oldDiscount == null ? '—' : c.oldDiscount) + ' ← ' + c.discount : '—')));
+      tbl.appendChild(tr);
+    });
+    box.appendChild(tbl);
+    if (p.changes.length > 8){
+      const more = el('div', 'bulk-more');
+      more.textContent = 'و ' + (p.changes.length - 8) + ' تعديل كمان في نفس الدفعة';
+      box.appendChild(more);
+    }
+    const acts = el('div', 'bulk-acts');
+    const ok = el('button', 'primary', 'تطبيق ' + p.changes.length + ' تعديل');
+    ok.addEventListener('click', bulkApply);
+    const no = el('button', 'ghost', 'إلغاء');
+    no.addEventListener('click', () => { bulkPlanData = null; box.hidden = true; $('#bulkFile').value = ''; });
+    acts.appendChild(ok); acts.appendChild(no);
+    box.appendChild(acts);
+  } else {
+    box.appendChild(el('div', 'bulk-line', 'مفيش أي تعديل — الأسعار في الملف زي اللي عندنا.'));
+  }
+  box.hidden = false;
+}
+async function bulkApply(){
+  const p = bulkPlanData;
+  if (!p || !p.changes.length) return;
+  const btns = document.querySelectorAll('#bulkPreview button');
+  btns.forEach(b => { b.disabled = true; });
+  const patch = {};
+  p.changes.forEach(c => {
+    patch[c.code] = {};
+    if (c.priceDiff) patch[c.code].price = c.price;
+    if (c.discDiff) patch[c.code].discount = c.discount;
+  });
+  const updated = new Date().toISOString().slice(0, 10);
+  let ok = false, why = '';
+  if (BACKEND.dbUrl){
+    const r = await dbFetch('/prices/tests.json', { method: 'PATCH', body: patch }, ADMIN_AUTH_KEY);
+    if (r.ok){
+      await dbFetch('/prices/meta.json', { method: 'PATCH', body: { updated } }, ADMIN_AUTH_KEY);
+      ok = true;
+    } else if (r.status === 401 || r.status === 403){ authWrite(ADMIN_AUTH_KEY, null); why = 'الجلسة انتهت — سجّل دخول تاني'; }
+    else if (r.offline){ why = 'مفيش نت — مفيش حاجة اتحفظت، جرّب تاني'; }
+    else { why = 'السيرفر رفض الحفظ (' + r.status + ') — مفيش حاجة اتحفظت'; }
+  } else { ok = true; }
+  btns.forEach(b => { b.disabled = false; });
+  if (!ok){
+    $('#bulkResult').hidden = false;
+    $('#bulkResult').textContent = why;
+    if (!adminSession()){ $('#adminPanel').hidden = true; $('#adminLock').hidden = false; }
+    return;
+  }
+  p.changes.forEach(c => {
+    const t = CATALOG.tests.find(x => x.code === c.code);
+    if (t){ if (c.priceDiff) t.price = c.price; if (c.discDiff) t.discount = c.discount; }
+  });
+  CATALOG.updated = updated;
+  writeCache({ updated, tests: CATALOG.tests });
+  const applied = p.changes.length;
+  const nf = p.notFound.length;
+  const sk = p.skipped;
+  bulkPlanData = null;
+  $('#bulkPreview').hidden = true;
+  $('#bulkFile').value = '';
+  $('#bulkResult').hidden = false;
+  $('#bulkResult').textContent = 'اتحدث ' + applied + ' سعر، و ' + nf + ' كود مش موجود' + (sk ? ' · ' + sk + ' صف مش مقروء' : '');
+  paint(); paintAdmin();
+  toast('تم تحديث ' + applied + ' سعر');
+}
+function bulkExport(){
+  const rows = [['code', 'price', 'discount', 'ar', 'en']];
+  CATALOG.tests.forEach(t => rows.push([t.code || '', t.price == null ? '' : t.price, t.discount == null ? '' : t.discount, t.ar || '', t.en || '']));
+  const csv = '\uFEFF' + rows.map(r => r.map(v => {
+    const s = String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'abu-hamoss-prices-' + (CATALOG.updated || new Date().toISOString().slice(0, 10)) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('#bulkResult').hidden = false;
+  $('#bulkResult').textContent = 'اتصدّر ملف فيه ' + CATALOG.tests.length + ' تحليل — عدّله وارفعه تاني من نفس الشاشة';
+}
+
 /* ---------- ربط ---------- */
 let inited = false;
 function init(){
@@ -1175,18 +1377,35 @@ function init(){
   $('#adminBack').addEventListener('click', closeAdmin);
   $('#aq').addEventListener('input', paintAdmin);
   $('#saveBtn').addEventListener('click', save);
+  const bf = $('#bulkFile');
+  if (bf) bf.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      $('#bulkResult').hidden = true;
+      const p = bulkPlan(csvRows(String(rd.result || '')));
+      bulkPlanData = p.error ? null : p;
+      if (p.error){ $('#bulkPreview').hidden = true; $('#bulkResult').hidden = false; $('#bulkResult').textContent = p.error; return; }
+      bulkShow();
+    };
+    rd.readAsText(f, 'UTF-8');
+  });
+  const bx = $('#bulkExport');
+  if (bx) bx.addEventListener('click', bulkExport);
   $('#loginBtn').addEventListener('click', async () => {
-    const email = ((($('#email') && $('#email').value.trim()) || BACKEND.adminEmail) + '').toLowerCase();
+    const email = ((($('#email') && $('#email').value.trim()) || '') + '').toLowerCase();
     const p = $('#pass').value;
     const msg = $('#lockMsg');
     msg.hidden = false;
     if (!CONNECTED){ msg.textContent = 'لوحة التحكم محتاجة اتصال بالسيرفر'; return; }
+    if (!email){ msg.textContent = 'اكتب البريد الإلكتروني'; return; }
     if (!p){ msg.textContent = 'اكتب الباسورد'; return; }
     msg.textContent = 'جارٍ الدخول…';
     $('#loginBtn').disabled = true;
     const v = await fbSignIn(email, p);
     $('#loginBtn').disabled = false;
-    if (v && String(v.email || '').toLowerCase() === String(BACKEND.adminEmail).toLowerCase()){
+    if (v && v.idToken){
       authWrite(ADMIN_AUTH_KEY, v);
       $('#pass').value = '';
       msg.hidden = true;

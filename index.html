@@ -336,6 +336,18 @@
       <div id="dirList" class="complaints"></div>
     </div>
     <div id="tabPrices" hidden>
+    <div id="bulkCard" class="bulk-card">
+      <div class="bulk-head">
+        <b>تحديث أسعار من ملف</b>
+        <span>CSV فيه كود التحليل والسعر — والخصم المسموح لو حبيت</span>
+      </div>
+      <div class="bulk-btns">
+        <label class="bulk-pick"><input type="file" id="bulkFile" accept=".csv,.txt,text/csv"><span>اختار ملف CSV</span></label>
+        <button type="button" id="bulkExport" class="ghost">تصدير الأسعار CSV</button>
+      </div>
+      <div id="bulkPreview" hidden></div>
+      <p id="bulkResult" class="bulk-result" hidden></p>
+    </div>
     <div class="admin-search">
       <input id="aq" type="search" placeholder="دوّر على التحليل…" aria-label="بحث في التعديل">
     </div>
