@@ -549,7 +549,7 @@ function openAdmin(){
   document.body.style.overflow = 'hidden';
   if (!CONNECTED){ adminSoon(); return; }
   const authed = !!adminSession();
-  if ($('#email')){ $('#email').hidden = false; if (!$('#email').value) $('#email').value = BACKEND.adminEmail; }
+  if ($('#email')){ $('#email').hidden = false; }
   $('#adminLock').hidden = authed;
   $('#adminPanel').hidden = !authed;
   if (authed){ paintNotif(); paintAdmin(); loadComplaints(); loadLabs(); paintAdminDir(); }
@@ -576,6 +576,8 @@ function adminRow(t){
     const l = el('label', wide ? 'wide' : '', label);
     const i = el('input');
     i.value = val == null ? '' : val;
+    const raw = val == null ? '' : String(val);
+    if (!raw.trim()) i.placeholder = 'مش متسجلة';
     i.inputMode = (key === 'price' || key === 'discount') ? 'numeric' : 'text';
     if (key !== 'price' && /^[\x00-\x7F\s\-\d.,<>\/]*$/.test(i.value)) { i.dir = 'ltr'; i.style.textAlign = 'left'; }
     i.addEventListener('input', () => {
@@ -586,6 +588,11 @@ function adminRow(t){
       $('#saveCount').textContent = changes.size + ' تعديل';
     });
     l.appendChild(i);
+    if (key !== 'price' && key !== 'discount' && /[A-Za-z]/.test(raw)){
+      l.appendChild(el('small', 'fld-hint', key === 'range'
+        ? 'المدى مسجل بالإنجليزي في البيانات الأصلية'
+        : 'القيمة مسجلة بالإنجليزي في البيانات الأصلية'));
+    }
     return l;
   };
   f.appendChild(mk('price', 'السعر', t.price || ''));
@@ -742,7 +749,8 @@ function setMode(m){
   mode = m;
   document.querySelectorAll('.seg-b').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   $('#cats').style.display = (m === 'library' || m === 'labs') ? 'none' : '';
-  $('#searchWrap').querySelector('.search').style.display = m === 'labs' ? 'none' : '';
+  const srow = document.querySelector('#searchWrap .searchrow'); if (srow) srow.style.display = (m === 'labs') ? 'none' : '';
+  const bs = $('#brandSub'); if (bs) bs.textContent = (m === 'labs') ? 'دليل معامل أبو حمص' : 'قائمة أسعار التحاليل';
   const qi = $('#q');
   if (qi) qi.placeholder = (m === 'library') ? 'Search a test… English or Arabic' : 'اكتب اسم التحليل… عربي أو إنجليزي';
   paint();
@@ -1532,12 +1540,21 @@ async function saveLab(msg){
 /* عرض الدليل للزوار */
 async function paintDir(){
   if (!CONNECTED){ dirSoon(); return; }
+  $('#count').textContent = 'دليل المعامل';
+  $('#count').dir = 'rtl';
+  $('#updated').textContent = '';
   const box = $('#list');
   box.innerHTML = '';
   const loading = el('div', 'dirstatus', 'بنحمّل دليل المعامل…');
   box.appendChild(loading);
   const dir = await loadDir();
   box.innerHTML = '';
+  const backRow = el('div', 'dirback');
+  const backBtn = el('button', 'back');
+  backBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>رجوع</span>';
+  backBtn.addEventListener('click', goHome);
+  backRow.appendChild(backBtn);
+  box.appendChild(backRow);
   const s = session();
   const mine = s ? dir[s.uid] : null;
   const approved = Object.keys(dir).map(k => dir[k]).filter(l => l.status === 'approved')
