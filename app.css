@@ -1296,3 +1296,12 @@ main#main{padding:0 0 8px}
 }
 @media print{ body,html{background:#fff!important} }
 .afields .wide input{width:100%;text-align:right}
+
+/* ===== مكتبة التحاليل: اتجاه لاتيني للمحتوى (الكروم العربي كما هو) ===== */
+#libBody{direction:ltr;text-align:left}
+#libBody .lib-k{text-align:left;direction:ltr}
+#libBody .lib-disclaimer{text-align:left;direction:ltr}
+#libBody .lib-head h3,#libBody .lib-sub{text-align:left}
+.test.lib{direction:ltr;text-align:left}
+.test.lib .t-ar{text-align:left}
+.test.lib .t-en{text-align:left}
