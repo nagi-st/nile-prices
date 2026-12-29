@@ -804,6 +804,7 @@ function openLibrary(t){
     body.appendChild(soon);
   } else {
     const blocks = [
+      ['About the condition', e.about],
       ['What it measures', e.meaning || e.summary],
       ['When it is ordered', e.when || e.significance],
       ['Sample & preparation', e.notes || e.info]
