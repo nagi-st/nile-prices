@@ -1280,8 +1280,8 @@ function bulkShow(){
     p.changes.slice(0, 8).forEach(c => {
       const tr = el('div', 'bulk-tr');
       tr.appendChild(el('span', 'bulk-code-cell', c.code));
-      tr.appendChild(el('span', '', (c.priceDiff ? c.oldPrice + ' ← ' + c.price : '—')));
-      tr.appendChild(el('span', '', (c.discDiff ? (c.oldDiscount == null ? '—' : c.oldDiscount) + ' ← ' + c.discount : '—')));
+      tr.appendChild(el('span', '', (c.priceDiff ? '\u2066' + c.oldPrice + ' → ' + c.price + '\u2069' : '—')));
+      tr.appendChild(el('span', '', (c.discDiff ? '\u2066' + (c.oldDiscount == null ? '—' : c.oldDiscount) + ' → ' + c.discount + '\u2069' : '—')));
       tbl.appendChild(tr);
     });
     box.appendChild(tbl);
