@@ -803,12 +803,15 @@ function openLibrary(t){
     soon.appendChild(el('span', '', 'Medical content for this test is still being collected from a trusted source. Nothing is written without a citation.'));
     body.appendChild(soon);
   } else {
-    const blocks = [
-      ['About the condition', e.about],
-      ['What it measures', e.meaning || e.summary],
-      ['When it is ordered', e.when || e.significance],
-      ['Sample & preparation', e.notes || e.info]
-    ].filter(([, v]) => v);
+    const isNhs = e.source && /nhs\.uk/.test(e.source.url || '');
+    const blocks = isNhs
+      ? [['About the condition', e.about || e.meaning]]
+      : [
+          ['About the condition', e.about],
+          ['What it measures', e.meaning || e.summary],
+          ['When it is ordered', e.when || e.significance],
+          ['Sample & preparation', e.notes || e.info]
+        ].filter(([, v]) => v);
     blocks.forEach(([k, v]) => {
       const c = el('div', 'lib-card');
       c.appendChild(el('div', 'lib-k', k));
